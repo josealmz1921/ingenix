@@ -1,6 +1,6 @@
 import { socialNetworks } from './contact';
 
-/** Shared form metadata. Validation and persistence remain server responsibilities. */
+/** Shared form metadata. Client validation is feedback; the server enforces validation and persistence. */
 export type ResourceName = 'services' | 'categories' | 'projects' | 'blog' | 'company' | 'contact';
 export type ContentField = { key: string; label: string; kind: 'text' | 'textarea' | 'image' | 'url' | 'email' | 'category' | 'phone' | 'checkbox'; max: number; required?: boolean };
 type ResourceDefinition = { label: string; singular: string; publicPath: string; fields: ContentField[]; singleton?: boolean };

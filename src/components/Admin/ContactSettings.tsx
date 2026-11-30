@@ -8,6 +8,7 @@ import ContactIcon from '@/src/components/Contact/ContactIcon';
 import LoadingPage from '@/src/components/LoadingPage/LoadingPage';
 import Switch from '@/src/components/Switch/Switch';
 import styles from './admin.module.css';
+import { Form } from 'informed';
 
 export default function ContactSettings() {
   const editor = useResourceEditor('contact', 'profile');
@@ -51,7 +52,7 @@ export default function ContactSettings() {
       {editor.loading && <LoadingPage message="Cargando configuración…" />}
       {editor.error && <p role="alert">{editor.error}</p>}
       {editor.message && <p role="status">{editor.message}</p>}
-      <form onSubmit={editor.save} className={styles.form}>
+      <Form onSubmit={() => editor.save()} className={styles.form} noValidate>
         <fieldset disabled={editor.disabled} className={styles.form}>
           <legend>Datos de contacto</legend>
           {contactFields.map((field) => fieldControl(field.key))}
@@ -89,7 +90,7 @@ export default function ContactSettings() {
             {editor.busy ? 'Procesando…' : editor.document.published ? 'Guardar y publicar' : 'Guardar configuración'}
           </button>
         </fieldset>
-      </form>
+      </Form>
     </main>
   );
 }
