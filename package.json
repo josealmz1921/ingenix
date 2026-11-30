@@ -17,7 +17,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test:unit": "node scripts/test-unit.mjs",
     "test:page-builder": "node --test tests/page-builder.test.mjs tests/pages-api.test.cjs tests/builder-confirmations.test.cjs tests/published-home.test.cjs tests/builder-field-identity.test.cjs",
     "test:security": "node --test tests/security.test.cjs tests/resources.test.cjs",
