@@ -6,6 +6,64 @@ const createLoader = require('./load-ts.cjs');
 const sortableItem = createLoader()('src/components/Dropzone/SortableItem.tsx');
 const dropzoneLoader = mocks => createLoader({ './SortableItem': sortableItem, ...mocks });
 
+test('Informed validators enforce resource rules before uploads without requiring optional fields', () => {
+  const load = createLoader();
+  const { validateContentField, validateSlug, isRequired, invalidEmail } = load('src/utilities/formValidations.ts');
+  const { resourceDefinitions } = load('src/content/adminResources.ts');
+  const field = key => resourceDefinitions.contact.fields.find(field => field.key === key);
+  assert.ok(isRequired('   '));
+  assert.equal(isRequired('Contenido'), undefined);
+  assert.ok(invalidEmail('correo-invalido'));
+  assert.equal(invalidEmail(' usuario@example.com '), undefined);
+  for (const slug of ['', 'new', 'Mi proyecto', 'a'.repeat(101), 'a--b']) assert.ok(validateSlug(slug), slug);
+  assert.equal(validateSlug('mi-proyecto-1'), undefined);
+  for (const definition of Object.values(resourceDefinitions)) {
+    for (const field of definition.fields.filter(field => !['image', 'checkbox'].includes(field.kind))) {
+      assert.equal(Boolean(validateContentField(field, '')), Boolean(field.required), field.key);
+      assert.ok(validateContentField(field, 'a'.repeat(field.max + 1)), field.key);
+    }
+  }
+  assert.ok(validateContentField(field('mapsUrl'), 'http://example.com'));
+  assert.ok(validateContentField(field('mapsUrl'), 'https://user:pass@example.com'));
+  assert.equal(validateContentField(field('mapsUrl'), 'https://example.com/maps'), undefined);
+  assert.ok(validateContentField(field('phone'), '123'));
+  assert.equal(validateContentField(field('phone'), '+52 (55) 1234-5678'), undefined);
+  assert.ok(validateContentField(field('whatsapp'), '+525512345678'));
+  assert.equal(validateContentField(field('whatsapp'), '525512345678'), undefined);
+  const alt = resourceDefinitions.projects.fields.find(field => field.key === 'logoAlt');
+  assert.ok(validateContentField(alt, ' ', true));
+  assert.equal(validateContentField(alt, '', false), undefined);
+  assert.equal(validateContentField(alt, 'Logo de la empresa', true), undefined);
+});
+
+test('shared controls register their native type and validation with Informed, preserving native markup', () => {
+  const registrations = [];
+  const load = createLoader({
+    react: { ...React, useEffect() {} },
+    informed: {
+      useField: props => {
+        registrations.push(props);
+        return {
+          fieldApi: { getValue: () => '', setValue() {} },
+          fieldState: {}, informed: { value: '', onChange() {} }, ref: { current: null }, render: children => children,
+        };
+      },
+      useFieldState: () => ({}),
+    },
+  });
+  const { default: Input } = load('src/components/Input/index.tsx');
+  const validate = () => 'Error';
+  for (const [kind, type, tag] of [['input', 'text', 'input'], ['textarea', 'textArea', 'textarea'], ['select', 'select', 'select']]) {
+    const html = renderToStaticMarkup(React.createElement(Input, {
+      identifier: kind, label: 'Campo', kind, validate, required: true,
+    }));
+    assert.equal(registrations.at(-1).type, type);
+    assert.equal(registrations.at(-1).validate, validate);
+    assert.match(html, new RegExp(`<label[^>]*>Campo<${tag}`));
+    assert.doesNotMatch(html, /<span|<div/, 'untouched fields add no layout wrappers or empty error slots');
+  }
+});
+
 test('switch retains a native keyboard-accessible input, label and disabled state', () => {
   const { default: Switch } = createLoader()('src/components/Switch/Switch.tsx');
   const html = renderToStaticMarkup(React.createElement(Switch, {

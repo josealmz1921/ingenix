@@ -8,6 +8,9 @@ import styles from './admin.module.css';
 import LoadingPage from '@/src/components/LoadingPage/LoadingPage';
 import Dropzone from '@/src/components/Dropzone/Dropzone';
 import Switch from '@/src/components/Switch/Switch';
+import { Form } from 'informed';
+import Input from '@/src/components/Input';
+import { validateSlug } from '@/src/utilities/formValidations';
 
 export default function ResourceEditor({ resource, id }: { resource: ResourceName; id: string }) {
   const editor = useResourceEditor(resource, id);
@@ -31,20 +34,19 @@ export default function ResourceEditor({ resource, id }: { resource: ResourceNam
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
 
-      <form onSubmit={editor.save} className={styles.form}>
+      <Form onSubmit={() => editor.save()} className={styles.form} noValidate>
         <fieldset disabled={disabled} className={styles.form}>
           {creating && !definition.singleton && (
-            <label>
-              Identificador / URL (no se podrá cambiar)
-              <input
-                value={editor.slug}
-                onChange={(event) => editor.setSlug(event.target.value)}
-                required
-                maxLength={100}
-                pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                placeholder="mi-proyecto"
-              />
-            </label>
+            <Input
+              identifier="slug"
+              label="Identificador / URL (no se podrá cambiar)"
+              value={editor.slug}
+              onChange={editor.setSlug}
+              required
+              maxLength={100}
+              validate={validateSlug}
+              placeholder="mi-proyecto"
+            />
           )}
 
           {definition.fields.map((field) => {
@@ -71,6 +73,10 @@ export default function ResourceEditor({ resource, id }: { resource: ResourceNam
                 value={String(document[field.key] || '')}
                 categories={editor.categories}
                 onChange={(value) => editor.change(field.key, value)}
+                hasImage={['imageAlt', 'logoAlt'].includes(field.key) && Boolean(
+                  editor.assets[field.key === 'logoAlt' ? 'logo' : 'image']?.length
+                  || document[field.key === 'logoAlt' ? 'logo' : 'image'],
+                )}
               />
             );
           })}
@@ -100,7 +106,7 @@ export default function ResourceEditor({ resource, id }: { resource: ResourceNam
             )}
           </div>
         </fieldset>
-      </form>
+      </Form>
     </main>
   );
 }

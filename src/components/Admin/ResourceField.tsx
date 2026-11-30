@@ -1,42 +1,46 @@
 import type { ContentField, ResourceRecord } from '@/src/content/adminResources';
+import Input from '@/src/components/Input';
+import Textarea from '@/src/components/Textarea';
+import Select from '@/src/components/Select';
+import { validateContentField } from '@/src/utilities/formValidations';
 
 type Props = {
   field: ContentField;
   value: string;
   categories: ResourceRecord[];
   onChange: (value: string) => void;
+  hasImage?: boolean;
 };
 
-export default function ResourceField({ field, value, categories, onChange }: Props) {
+export default function ResourceField({ field, value, categories, onChange, hasImage = false }: Props) {
   const common = {
-    required: field.required,
+    identifier: field.key,
+    label: field.label,
+    required: field.required || hasImage,
     value,
-    onChange: (
-      event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
-    ) => onChange(event.target.value),
+    onChange,
+    maxLength: field.max,
+    validate: (value: unknown) => validateContentField(field, value, hasImage),
+    validateDeps: [hasImage],
   };
   return (
-    <label>
-      {field.label}
-      {field.kind === 'textarea' ? (
-        <textarea {...common} maxLength={field.max} />
-      ) : field.kind === 'category' ? (
-        <select {...common}>
-          <option value="">Sin categoría</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {String(category.document.title)}
-              {category.document.published ? '' : ' (borrador)'}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <input
-          {...common}
-          type={field.kind === 'phone' ? 'tel' : field.kind === 'url' || field.kind === 'email' ? field.kind : 'text'}
-          maxLength={field.max}
-        />
-      )}
-    </label>
+    field.kind === 'textarea' ? (
+      <Textarea {...common} />
+    ) : field.kind === 'category' ? (
+      <Select {...common}>
+        <option value="">Sin categoría</option>
+        {categories.map((category) => (
+          <option key={category.id} value={category.id}>
+            {String(category.document.title)}
+            {category.document.published ? '' : ' (borrador)'}
+          </option>
+        ))}
+      </Select>
+    ) : (
+      <Input
+        {...common}
+        type={field.kind === 'phone' ? 'tel' : field.kind === 'url' || field.kind === 'email' ? field.kind : 'text'}
+      />
+    )
   );
 }

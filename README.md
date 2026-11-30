@@ -11,6 +11,7 @@ El administrador incluye acceso por Firebase, claim `admin: true`, constructor v
 
 - Acceso: `/login`. Administración: `/dashboard`.
 - Configuración, arquitectura y límites: [Administración](docs/admin.md).
+- CI y producción automática al hacer merge a `master`: [GitHub Actions y Vercel](docs/ci-cd.md).
 - Copia **los nombres de variables** de `.env.example` y configura tus propios proveedores. No copies secretos de otro proyecto.
 - Requiere Node.js 22 o posterior. Pruebas: `npm run test:page-builder`, `npm run test:security`; reglas únicamente en emulador (`docs/admin.md`).
 

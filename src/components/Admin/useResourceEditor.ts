@@ -87,8 +87,8 @@ export function useResourceEditor(resource: ResourceName, id: string) {
     finally { pending.current = false; setBusy(false); }
   }
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function save(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     await perform(async () => {
       if (document.published || JSON.parse(saved).published === true) {
         const result = await Swal.fire({
