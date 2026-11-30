@@ -1,4 +1,5 @@
 import { blockRegistry, type BlockType } from './blocks';
+import { heroAppearances } from './hero-appearance';
 
 export interface EditorField {
   name: string;
@@ -9,6 +10,7 @@ export interface EditorField {
   fields?: readonly EditorField[];
   min?: number;
   max?: number;
+  control?: 'hero-appearance';
 }
 
 const imageFields: EditorField[] = [
@@ -75,6 +77,10 @@ export function getBlockFields(type: BlockType): EditorField[] {
     { name: 'variant', label: 'Variante', kind: 'select', required: true, options: blockRegistry[type].variants },
     { name: 'tone', label: 'Presentación', kind: 'select', options: ['plain', 'panel'] },
   ];
+  if (type === 'hero') fields.push({
+    name: 'appearance', label: 'Apariencia', kind: 'select',
+    options: heroAppearances, control: 'hero-appearance',
+  });
   if (type === 'cards' || type === 'projects' || type === 'carousel') fields.push({ name: 'columns', label: 'Columnas', kind: 'select', options: [1, 2, 3, 4], required: true });
   if (type === 'cards' || type === 'projects') fields.push({
     name: 'catalog', label: 'Selección de catálogo', kind: 'object', fields: [

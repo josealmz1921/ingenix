@@ -1,4 +1,12 @@
 .root { container: page-renderer / inline-size; width: 100%; min-width: 0; background: var(--pb-background); color: var(--pb-text); font-family: var(--pb-font-body); overflow-wrap: break-word; }
 .root, .root *, .root *::before, .root *::after { box-sizing: border-box; }
 .root a { text-decoration: none; }
-.inner { max-width: var(--pb-max-width); margin: 0 auto; }
+.inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--pb-max-width)) minmax(0, 1fr); }
+.inner > * { grid-column: 2; min-width: 0; }
+.inner > [data-hero-appearance='full-width'], .inner > [data-hero-appearance='full-bleed'] {
+  grid-column: 1 / -1;
+  margin-inline: calc(0px - var(--pb-page-gutter, 0px));
+  padding-inline: 0;
+  border-inline: 0;
+  border-radius: 0;
+}

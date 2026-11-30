@@ -47,6 +47,34 @@ test('nested field events update only their own property', () => {
   assert.deepEqual(harness.state().image, { src: '/new.png', alt: 'Después' });
 });
 
+test('Hero appearance cards use native radio groups, default to contained and preserve unrelated edits', () => {
+  const { getBlockFields } = createLoader()('src/page-builder/registry/fields.ts');
+  const fields = getBlockFields('hero').filter(field => field.name === 'appearance');
+  const harness = fieldHarness({ settings: { imageOpacity: .5 }, content: { title: 'Original' } }, fields);
+  const controls = harness.controls.filter(control => control.type === 'radio');
+  assert.equal(controls.length, 3);
+  assert.deepEqual(controls.map(control => [control.value, control.checked]), [
+    ['contained', true], ['full-width', false], ['full-bleed', false],
+  ]);
+  assert.equal(new Set(controls.map(control => control.name)).size, 1);
+  assert.match(harness.html, /<fieldset[^>]+aria-describedby=/);
+  assert.match(harness.html, /<legend>Apariencia<\/legend>/);
+  for (const label of ['Contained', 'Full Width', 'Full Bleed']) assert.ok(harness.html.includes(label));
+  controls[2].onChange();
+  assert.deepEqual(harness.state(), {
+    appearance: 'full-bleed', settings: { imageOpacity: .5 }, content: { title: 'Original' },
+  });
+  controls[1].onChange();
+  assert.equal(harness.state().appearance, 'full-width');
+
+  const { default: Fields } = createLoader()('src/components/PageBuilder/Fields.tsx');
+  const html = renderToStaticMarkup(React.createElement(React.Fragment, null,
+    React.createElement(Fields, { fields, value: {}, prefix: 'same', onChange() {} }),
+    React.createElement(Fields, { fields, value: {}, prefix: 'same', onChange() {} }),
+  ));
+  assert.equal(new Set([...html.matchAll(/name="([^"]+)"/g)].map(match => match[1])).size, 2);
+});
+
 test('inline edits follow their original list item after reorder and ignore removed targets', () => {
   const load = createLoader();
   const { updateInlineText } = load('src/components/PageBuilder/inlineEditing.ts');

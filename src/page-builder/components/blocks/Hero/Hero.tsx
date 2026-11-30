@@ -17,6 +17,7 @@ const Hero: FC<HeroProps> = ({
   imageAlt = '',
 
   alignment = 'left',
+  appearance = 'contained',
   verticalAlignment = 'center',
 
   parallax = true,
@@ -32,6 +33,7 @@ const Hero: FC<HeroProps> = ({
   const heroClassName = [
     styles.Hero,
     styles[`Hero--${alignment}`],
+    styles[`Hero--${appearance}`],
     styles[`Hero--vertical-${verticalAlignment}`],
     parallax ? styles['Hero--parallax'] : '',
   ]
