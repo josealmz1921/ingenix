@@ -28,6 +28,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { uploadImage } from '@/src/utilities/cloudinary';
 import styles from './builder.module.css';
+import HeroAppearanceField from './HeroAppearanceField';
 
 type Values = Record<string, unknown>;
 export type UpdateValues = (current: Values) => Values;
@@ -334,6 +335,17 @@ export default function Fields({
         const id = `${instanceId}-${prefix}-${field.name}`;
         const fieldPath = `${path}.${field.name}`;
         const fieldErrors = issues.filter((issue) => issue.path === fieldPath);
+        if (field.control === 'hero-appearance') {
+          return (
+            <HeroAppearanceField
+              key={field.name}
+              id={id}
+              value={data}
+              errors={fieldErrors.map((issue) => issue.message)}
+              onChange={(next) => update(field.name, next)}
+            />
+          );
+        }
         if (field.kind === 'object') {
           return (
             <fieldset key={field.name} className={styles.group}>

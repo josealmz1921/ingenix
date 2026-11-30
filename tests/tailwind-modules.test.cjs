@@ -86,3 +86,17 @@ test('loading art filters and carousel global selectors retain their native beha
   assert.equal(declaration(carousel, '.Carousel :global(.slick-track)', 'display'), 'flex');
   assert.equal(declaration(carousel, '.Carousel :global(.slick-prev)', 'right'), '3.25rem');
 });
+
+test('Hero width modes stay container-relative and leave other blocks on the capped grid track', () => {
+  const page = postcss.parse(fs.readFileSync('src/page-builder/styles/PageBuilder.module.css', 'utf8'));
+  assert.equal(declaration(page, '.inner > *', 'grid-column'), '2');
+  assert.equal(declaration(page, '.inner > *', 'min-width'), '0');
+  assert.match(declaration(page, '.inner', 'grid-template-columns'), /minmax\(0, var\(--pb-max-width\)\)/);
+  const expanded = ".inner > [data-hero-appearance='full-width'], .inner > [data-hero-appearance='full-bleed']";
+  assert.equal(declaration(page, expanded, 'grid-column'), '1 / -1');
+  assert.equal(declaration(page, expanded, 'margin-inline'), 'calc(0px - var(--pb-page-gutter, 0px))');
+  assert.doesNotMatch(page.toString(), /100vw/, 'no viewport-width breakout inside scaled builder frames');
+  const hero = postcss.parse(fs.readFileSync('src/page-builder/components/blocks/Hero/Hero.module.css', 'utf8'));
+  assert.equal(declaration(hero, '.Hero--full-width .content', 'max-width'), 'var(--pb-max-width, 1200px)');
+  assert.equal(declaration(hero, '.Hero--full-bleed .title, .Hero--full-bleed .description, .Hero--full-bleed .subtitle', 'max-width'), 'none');
+});

@@ -69,6 +69,27 @@ test("saving a draft never changes a published snapshot; publishing rereads and 
     assert.equal(body.document.sections[0].content.title, "Nuevo título");
 });
 
+test('Hero appearance persists through draft, read and explicit publication without migrating older pages', async () => {
+    for (const appearance of [undefined, 'contained', 'full-width', 'full-bleed']) {
+        const api = setup();
+        const document = page();
+        if (appearance !== undefined) document.sections[0].appearance = appearance;
+        assert.equal((await api.writePage(request({ document, revision: 0 }), 'save')).status, 200);
+        assert.equal(api.store.has('pagePublished/home'), false);
+        const response = await api.getPageDraft(request(null, 'admin', 'GET'));
+        assert.equal((await response.json()).document.sections[0].appearance, appearance);
+        assert.equal((await api.writePage(request({ revision: 1 }, 'admin', 'POST'), 'publish')).status, 200);
+        const published = api.store.get('pagePublished/home').document.sections[0];
+        assert.equal(published.appearance, appearance);
+        assert.equal(Object.hasOwn(published, 'appearance'), appearance !== undefined);
+    }
+    const api = setup();
+    const invalid = page();
+    invalid.sections[0].appearance = 'unsupported';
+    assert.equal((await api.writePage(request({ document: invalid, revision: 0 }), 'save')).status, 400);
+    assert.equal(api.counters().writes, 0);
+});
+
 test("empty drafts save but cannot publish; invalid stored H1/URL/schema cannot bypass publication validation", async () => {
     const api = setup();
     const draft = page(); draft.sections = [];

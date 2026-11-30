@@ -1136,7 +1136,7 @@ export default function PageEditor({ view = 'list' }: { view?: 'list' | 'editor'
                         path={`page.sections[${selectedIndex}]`}
                         issues={currentIssues}
                         fields={selectedFields.filter((field) =>
-                          ['tone', 'columns', 'settings'].includes(field.name),
+                          ['appearance', 'tone', 'columns', 'settings'].includes(field.name),
                         )}
                         value={selected as unknown as Record<string, unknown>}
                         onChange={(update) => updateFields(selected.id, update)}

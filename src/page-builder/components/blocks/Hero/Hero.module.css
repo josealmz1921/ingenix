@@ -3,11 +3,14 @@
 .backgroundImage { object-fit: cover; object-position: center; }
 .overlay { z-index: 1; background: var(--pb-hero-overlay, linear-gradient(90deg, #0a1424, rgb(10 20 36 / .3))); }
 .content { position: relative; z-index: 2; width: 100%; margin: 0 auto; padding: 4.5rem clamp(1.5rem, 5cqw, 4rem); }
+.Hero--full-width, .Hero--full-bleed { border-inline: 0; border-radius: 0; }
+.Hero--full-width .content { max-width: var(--pb-max-width, 1200px); }
 .Hero--left .content { text-align: left; }
 .Hero--center .content { text-align: center; }
 .Hero--right .content { text-align: right; }
 .title { max-width: 800px; margin: 0 0 1rem; font-family: var(--pb-font-heading, inherit); text-wrap: balance; letter-spacing: -.045em; line-height: 1.08; font-size: clamp(2.5rem, 4.6cqw, 4.1rem); font-weight: 700; }
 .description, .subtitle { max-width: 660px; margin: 0; line-height: 1.75; }
+.Hero--full-bleed .title, .Hero--full-bleed .description, .Hero--full-bleed .subtitle { max-width: none; }
 .description { font-size: 1.125rem; }
 .subtitle { margin-top: 2rem; color: var(--pb-muted, #b8c9df); }
 .eyebrow { margin: 0 0 1.5rem; color: var(--pb-accent, #9bc5ff); font-size: .8rem; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }

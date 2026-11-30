@@ -125,6 +125,44 @@ test('all variants render; hidden blocks disappear; content remains escaped', ()
   assert.ok(html.includes('--pb-background:var(--color-secondary, #f5f2ed)'));
 });
 
+test('Hero appearance is optional, round-trips all three modes and is rejected on other blocks', () => {
+  const original = copy();
+  delete original.sections[0].appearance;
+  const defaultHtml = renderToStaticMarkup(React.createElement(PageRenderer, { document: original }));
+  assert.match(defaultHtml, /data-hero-appearance="contained"/);
+  const explicit = structuredClone(original);
+  explicit.sections[0].appearance = 'contained';
+  assert.equal(renderToStaticMarkup(React.createElement(PageRenderer, { document: explicit })), defaultHtml);
+  assert.equal(Object.hasOwn(parsePageDocument(original).sections[0], 'appearance'), false);
+
+  for (const appearance of ['contained', 'full-width', 'full-bleed']) {
+    for (const mode of ['draft', 'publish']) {
+      const page = copy();
+      page.sections[0].appearance = appearance;
+      const parsed = parsePageDocument(JSON.parse(JSON.stringify(page)), { mode });
+      assert.equal(parsed.sections[0].appearance, appearance);
+      assert.deepEqual(parsed.sections.slice(1), parsePageDocument(original).sections.slice(1));
+      const html = renderToStaticMarkup(React.createElement(PageRenderer, { document: parsed, mode }));
+      assert.match(html, new RegExp(`data-hero-appearance="${appearance}"`));
+      assert.match(html, new RegExp(`Hero--${appearance}`));
+    }
+  }
+  for (const appearance of ['wide', '', null, true, {}, 1]) {
+    const page = copy();
+    page.sections[0].appearance = appearance;
+    const result = validatePageDocument(page);
+    assert.equal(result.success, false);
+    assert.ok(result.issues.some(issue => issue.path === 'page.sections[0].appearance'));
+  }
+  for (const type of Object.keys(blockRegistry).filter(type => type !== 'hero')) {
+    assert.equal(getBlockFields(type).some(field => field.name === 'appearance'), false);
+    const block = createBlock(type, `other-${type}`);
+    block.appearance = 'full-bleed';
+    const result = validatePageDocument({ ...copy(), sections: [copy().sections[0], block] }, { mode: 'draft' });
+    assert.equal(result.success, false, type);
+  }
+});
+
 test('portable module has no external aliases, brand content, env or Tailwind directives', () => {
   function walk(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

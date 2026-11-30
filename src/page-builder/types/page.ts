@@ -1,4 +1,5 @@
 import type { BlockType, BlockVariant } from '../registry/blocks';
+import type { HeroAppearance } from '../registry/hero-appearance';
 
 export interface ImageContent { src: string; alt: string }
 export interface ActionContent { label: string; href: string; priority?: 'primary' | 'secondary' }
@@ -35,7 +36,7 @@ interface SectionBase<T extends BlockType> {
 }
 interface HeadingContent { eyebrow?: string; title: string; description: string }
 export type PageSection =
-  | (SectionBase<'hero'> & { settings?: { imageOpacity?: number; overlayOpacity?: number; parallax?: boolean; verticalAlignment?: 'top' | 'center' | 'bottom' }; content: HeadingContent & { image?: ImageContent; subtitle?: string; actions: ActionContent[] } })
+  | (SectionBase<'hero'> & { appearance?: HeroAppearance; settings?: { imageOpacity?: number; overlayOpacity?: number; parallax?: boolean; verticalAlignment?: 'top' | 'center' | 'bottom' }; content: HeadingContent & { image?: ImageContent; subtitle?: string; actions: ActionContent[] } })
   | (SectionBase<'text'> & { content: HeadingContent & { actions?: ActionContent[]; note?: string } })
   | (SectionBase<'banner'> & { settings?: { height?: 'small' | 'medium' | 'large' | 'auto'; contentAlign?: 'left' | 'center' | 'right'; parallax?: boolean; overlay?: boolean }; content: HeadingContent & { image?: ImageContent; actions?: ActionContent[] } })
   | (SectionBase<'cards'> & { catalog?: CatalogSelection; columns: 1 | 2 | 3 | 4; content: HeadingContent & { items: CardContent[]; note?: string } })

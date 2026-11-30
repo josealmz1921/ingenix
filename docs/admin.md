@@ -90,6 +90,16 @@ Las imágenes ya guardadas son elementos del mismo Dropzone, no una vista separa
 
 Al hacer submit y confirmar una publicación, se suben las selecciones nuevas y después se guarda el registro con sus URLs. Mientras se guarda se bloquean las operaciones. Si falla una subida o el guardado, se conserva la selección para reintentar y el documento persistido no cambia; los archivos ya subidos en ese intento se reutilizan al reintentar, evitando duplicados. La advertencia al salir cubre selecciones sin guardar y subidas activas. Los textos alternativos siguen siendo obligatorios al guardar una imagen. El PageBuilder conserva sus controles de imagen actuales.
 
+### Apariencia del Hero
+
+Solo el bloque **Portada (Hero)** incluye **Apariencia** en la pestaña de estilos, con tres tarjetas seleccionables por clic o teclado:
+
+- **Contained**: fondo y contenido dentro del ancho máximo del sitio; es el comportamiento predeterminado de los documentos existentes.
+- **Full Width**: fondo de borde a borde; contenido centrado dentro del ancho máximo.
+- **Full Bleed**: fondo y contenido aprovechan todo el ancho, con márgenes internos seguros en escritorio y móvil.
+
+La opción se guarda como `appearance` en el Hero y se refleja en el lienzo, la vista previa y la publicación. No cambia el ancho de otros bloques ni publica automáticamente. El esquema solo permite estos tres valores y solo en el Hero; no requiere migrar documentos anteriores.
+
 ### Bloques reutilizables adicionales
 
 El catálogo del constructor ofrece **Carrusel** e **Indicadores de progreso**. El carrusel admite tarjetas con imágenes/enlaces, variantes con imagen superior o compacta y columnas responsivas. Los indicadores admiten títulos, valores actuales y máximos, en lista o presentación compacta. Ambos permiten hasta 30 elementos; una lista vacía se guarda como borrador, pero no se puede publicar. Los valores actuales de progreso no pueden superar su máximo ni ser negativos; no son métricas automáticas del negocio.

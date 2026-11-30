@@ -1,4 +1,5 @@
 import type { TextRenderer } from '../../../types/render';
+import type { HeroAppearance } from '../../../registry/hero-appearance';
 
 export interface HeroAction {
   label: string;
@@ -18,6 +19,7 @@ export interface HeroProps {
   imageAlt?: string;
 
   alignment?: 'left' | 'center' | 'right';
+  appearance?: HeroAppearance;
   verticalAlignment?: 'top' | 'center' | 'bottom';
 
   parallax?: boolean;

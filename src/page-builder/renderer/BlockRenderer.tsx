@@ -38,7 +38,11 @@ export default function BlockRenderer({ section, renderText }: { section: PageSe
     const { content } = section;
 
     return (
-      <div id={section.id} className={`${styles.anchor} ${section.tone === 'panel' ? styles.panel : ''}`}>
+      <div
+        id={section.id}
+        data-hero-appearance={section.appearance ?? 'contained'}
+        className={`${styles.anchor} ${section.tone === 'panel' ? styles.panel : ''}`}
+      >
         <Hero
           renderText={renderText ? text : undefined}
           title={content.title}
@@ -48,6 +52,7 @@ export default function BlockRenderer({ section, renderText }: { section: PageSe
           image={content.image?.src}
           imageAlt={content.image?.alt}
           alignment={section.variant}
+          appearance={section.appearance}
           parallax={section.settings?.parallax ?? false}
           imageOpacity={section.settings?.imageOpacity ?? 0.3}
           overlayOpacity={section.settings?.overlayOpacity ?? 0.9}
