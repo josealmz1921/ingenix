@@ -49,7 +49,7 @@ export default function HomePageRenderer({ page, contact, theme, mode = 'publish
                 align={section.variant}
                 className={`${sectionStyles.heading} ${sectionStyles[`heading-${section.variant}`]}`}
               />
-              <ContactLinks contact={contact} />
+              <ContactLinks contact={contact} placement="home_contact" />
             </Section>
           );
         })}

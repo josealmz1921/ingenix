@@ -41,7 +41,7 @@ const Footer = ({
         {hasContactData(contact) && (
           <div className={styles.column}>
             <h2>Construyamos juntos</h2>
-            <ContactLinks contact={contact} />
+            <ContactLinks contact={contact} placement="footer" />
           </div>
         )}
       </div>

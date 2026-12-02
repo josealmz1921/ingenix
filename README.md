@@ -17,6 +17,22 @@ El administrador incluye acceso por Firebase, claim `admin: true`, constructor v
 
 Las rutas antiguas de componentes extraídos son reexportaciones de compatibilidad. Los ejemplos genéricos de componentes que aparecen más abajo no describen APIs adicionales ya implementadas.
 
+## Analítica del sitio público
+
+Define `NEXT_PUBLIC_GTM_ID=GTM-…` antes de compilar (o en `.env.local` para desarrollo). Sin un ID válido no se carga GTM ni se emiten eventos. El login, el dashboard y la vista previa quedan excluidos.
+
+| Evento de `dataLayer` | Parámetros |
+| --- | --- |
+| `page_view` | `page_path`, `page_location` (sin query ni hash), `page_type` y, en fichas, `content_type`, `content_id`. |
+| `content_select` | `content_type`, `content_id`, `source` (`home` o `listing`). |
+| `content_view` | `content_type`, `content_id`, `category_id` si está asignada. |
+| `project_site_click` | `content_type`, `content_id` sin la URL externa. |
+| `contact_click` | `channel` (`whatsapp`, `email`, `phone`), `placement` (`home_contact`, `footer`, `detail`) y, en fichas, `content_type`, `content_id`. |
+
+Si usas GA4, configura disparadores de **Evento personalizado** en GTM para estos nombres y variables de capa de datos para sus parámetros. Desactiva el `page_view` automático de la etiqueta de Google (`send_page_view: false`) y el seguimiento de vistas por cambios del historial en la medición mejorada, para que solo se envíe el `page_view` explícito. No actives la captura automática de enlaces salientes ni envíes el URL de clic: podría incluir un teléfono o mensaje. Configura el consentimiento que corresponda antes de publicar el contenedor.
+
+En Tag Assistant y GA4 DebugView, comprueba la carga inicial, la navegación entre fichas, la paginación y el botón Atrás. Una ficha válida debe generar un `page_view` y un `content_view`; `content_select` solo aparece al pulsar el enlace desde la portada o un listado. Verifica que los parámetros de una ficha no se arrastren a la siguiente página sin ficha.
+
 Proyecto creado con [Next.js](https://nextjs.org) y `create-next-app`.
 
 ## Getting Started

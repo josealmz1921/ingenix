@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { getPublicList, getPublicRecord, isPublicSection, publicSections } from '@/src/server/publicContent';
 import { resourceDefinitions } from '@/src/content/adminResources';
 import ContentArticle from '@/src/components/PublicContent/ContentArticle';
+import PublicPage from '@/src/components/Analytics/PublicPage';
 import styles from '@/src/components/Admin/admin.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -29,14 +30,31 @@ export default async function PublicList({ params, searchParams }: Props) {
   if (section === 'empresa') {
     const record = await getPublicRecord(section, 'profile');
     if (!record) notFound();
-    return <main id="contenido" className={styles.article}><ContentArticle record={record} /></main>;
+    return (
+      <PublicPage path="/empresa" className={styles.article}>
+        <ContentArticle record={record} />
+      </PublicPage>
+    );
   }
   const { after = '' } = await searchParams;
   const page = await getPublicList(section, after);
-  return <main id="contenido" className={styles.article}>
-    <h1>{resourceDefinitions[publicSections[section]].label}</h1>
-    {!page.records.length && <p>Próximamente compartiremos contenido aquí.</p>}
-    {page.records.map(record => <article key={record.id}><h2><Link href={`/${section}/${record.id}`}>{String(record.document.title)}</Link></h2><p>{String(record.document.description)}</p></article>)}
-    {page.next && <Link href={`/${section}?after=${encodeURIComponent(page.next)}`}>Siguiente página →</Link>}
-  </main>;
+  return (
+    <PublicPage path={`/${section}`} cursor={after} className={styles.article}>
+      <h1>{resourceDefinitions[publicSections[section]].label}</h1>
+      {!page.records.length && (
+        <p>Próximamente compartiremos contenido aquí.</p>
+      )}
+      {page.records.map((record) => (
+        <article key={record.id}>
+          <h2>
+            <Link href={`/${section}/${record.id}`}>{String(record.document.title)}</Link>
+          </h2>
+          <p>{String(record.document.description)}</p>
+        </article>
+      ))}
+      {page.next && (
+        <Link href={`/${section}?after=${encodeURIComponent(page.next)}`}>Siguiente página →</Link>
+      )}
+    </PublicPage>
+  );
 }
