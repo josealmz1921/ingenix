@@ -1,6 +1,7 @@
 import 'server-only';
 import { FieldValue } from 'firebase-admin/firestore';
 import { emptyResource, isResource, type ResourceName } from '@/src/content/adminResources';
+import { usesRichBody } from '@/src/content/richBody';
 import { adminDb } from './firebaseAdmin';
 import { ApiError, apiError, apiResponse, limitAdminRequests, readJson, requireAdmin } from './adminApi';
 import { validateResource, validateResourceId } from './resourceValidation';
@@ -40,7 +41,7 @@ export async function writeResource(request: Request, name: string, id: string, 
     await limitAdminRequests(user.uid, 'content-write');
     const resource = resolveResource(name);
     validateResourceId(resource, id);
-    const body = await readJson(request, 128 * 1024);
+    const body = await readJson(request, !remove && usesRichBody(resource) ? 256 * 1024 : 128 * 1024);
     if (Object.keys(body).some(key => !(remove ? ['revision'] : ['revision', 'document']).includes(key))
       || !Number.isSafeInteger(body.revision) || (body.revision as number) < 0) {
       throw new ApiError(400, 'Revisión o solicitud no válida.');
@@ -65,6 +66,6 @@ export async function writeResource(request: Request, name: string, id: string, 
       transaction.set(ref, { document, revision: next, updatedAt: FieldValue.serverTimestamp() });
       return next;
     });
-    return apiResponse({ revision });
+    return apiResponse({ revision, ...(document?.richBody ? { richBody: document.richBody } : {}) });
   } catch (error) { return apiError(error); }
 }
