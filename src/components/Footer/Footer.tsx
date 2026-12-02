@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { homeNavigation } from '@/src/content/home';
 import { emptyContact, hasContactData, type PublicContact } from '@/src/content/contact';
 import ContactLinks from '@/src/components/Contact/ContactLinks';
+import { CookiePreferencesButton } from '@/src/components/Analytics/SiteConsent';
 import styles from './Footer.module.css';
 
 type Props = {
@@ -47,6 +48,7 @@ const Footer = ({
       </div>
       <div className={styles.bottom}>
         <p>© {new Date().getFullYear()} Ingenix. Todos los derechos reservados.</p>
+        <CookiePreferencesButton />
         <p>Software con propósito.</p>
       </div>
     </footer>

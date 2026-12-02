@@ -1,0 +1,80 @@
+.banner {
+  position: fixed;
+  z-index: 60;
+  inset-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  max-width: 64rem;
+  max-height: 75dvh;
+  overflow: auto;
+  margin-inline: auto;
+  padding: 1rem;
+  border: 1px solid #527bad;
+  border-radius: 0.75rem;
+  background: #101c30;
+  box-shadow: 0 8px 36px #0008;
+  color: #fff;
+}
+
+.banner > div:first-child {
+  flex: 1 1 24rem;
+}
+
+.banner h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.banner p {
+  margin: 0;
+  color: #e0eafb;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.actions button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #9bc5ff;
+  border-radius: 0.4rem;
+  background: #1b3355;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.actions button:hover {
+  background: #264a7a;
+}
+
+.actions .close {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+}
+
+.preferences {
+  color: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.actions button:focus-visible,
+.preferences:focus-visible,
+.banner h2:focus-visible {
+  outline: 2px solid #b8d9ff;
+  outline-offset: 3px;
+}

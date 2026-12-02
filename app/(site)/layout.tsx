@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Asap, DM_Sans } from "next/font/google";
-import Script from 'next/script';
 import Layout from '@/src/components/Layout';
 import SiteAnalytics from '@/src/components/Analytics/SiteAnalytics';
+import SiteConsent from '@/src/components/Analytics/SiteConsent';
 import { getGtmId } from '@/src/components/Analytics/events';
 import { site } from '@/src/content/site';
 import "../globals.css";
@@ -41,20 +41,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body>
-        <Layout>{children}</Layout>
-        {gtmId && (
-          <>
-            <Script id="gtm-start" strategy="beforeInteractive">
-              {"window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});"}
-            </Script>
-            <Script
-              id="gtm-container"
-              src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}
-              strategy="afterInteractive"
-            />
-            <SiteAnalytics />
-          </>
-        )}
+        <SiteConsent enabled={Boolean(gtmId)}>
+          <Layout>{children}</Layout>
+          {gtmId && (
+            <SiteAnalytics gtmId={gtmId} />
+          )}
+        </SiteConsent>
       </body>
     </html>
   );
