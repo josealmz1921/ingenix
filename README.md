@@ -21,6 +21,8 @@ Las rutas antiguas de componentes extraídos son reexportaciones de compatibilid
 
 Define `NEXT_PUBLIC_GTM_ID=GTM-…` antes de compilar (o en `.env.local` para desarrollo). Sin un ID válido no se carga GTM ni se emiten eventos. El login, el dashboard y la vista previa quedan excluidos.
 
+El banner **Cookies de analítica** se muestra cuando hay un ID válido y el visitante no ha elegido. Hasta aceptar, el sitio no carga GTM ni guarda eventos pendientes. Al aceptar emite la primera vista de la página actual. **Preferencias de cookies** en el pie de página permite cambiar la elección; al retirar el permiso con el contenedor cargado, el sitio recarga la página con GTM desactivado. No instales etiquetas de Analytics fuera de esta integración.
+
 | Evento de `dataLayer` | Parámetros |
 | --- | --- |
 | `page_view` | `page_path`, `page_location` (sin query ni hash), `page_type` y, en fichas, `content_type`, `content_id`. |
@@ -31,7 +33,7 @@ Define `NEXT_PUBLIC_GTM_ID=GTM-…` antes de compilar (o en `.env.local` para de
 
 Si usas GA4, configura disparadores de **Evento personalizado** en GTM para estos nombres y variables de capa de datos para sus parámetros. Desactiva el `page_view` automático de la etiqueta de Google (`send_page_view: false`) y el seguimiento de vistas por cambios del historial en la medición mejorada, para que solo se envíe el `page_view` explícito. No actives la captura automática de enlaces salientes ni envíes el URL de clic: podría incluir un teléfono o mensaje. Configura el consentimiento que corresponda antes de publicar el contenedor.
 
-En Tag Assistant y GA4 DebugView, comprueba la carga inicial, la navegación entre fichas, la paginación y el botón Atrás. Una ficha válida debe generar un `page_view` y un `content_view`; `content_select` solo aparece al pulsar el enlace desde la portada o un listado. Verifica que los parámetros de una ficha no se arrastren a la siguiente página sin ficha.
+Prueba primero en una ventana privada: al rechazar la analítica no debe haber solicitudes a GTM/GA4; al aceptar debe aparecer una sola vista de la página actual. En Tag Assistant y GA4 DebugView, comprueba luego la navegación entre fichas, la paginación y el botón Atrás. Una ficha válida debe generar un `page_view` y un `content_view`; `content_select` solo aparece al pulsar el enlace desde la portada o un listado. Verifica que los parámetros de una ficha no se arrastren a la siguiente página sin ficha.
 
 Proyecto creado con [Next.js](https://nextjs.org) y `create-next-app`.
 
