@@ -1,0 +1,28 @@
+.body h3 {
+  margin: 1rem 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.list {
+  margin: 0.75rem 0;
+  padding-inline-start: 1.5rem;
+  line-height: 1.8;
+}
+
+.list[data-style='ordered'] { list-style: decimal; }
+.list[data-style='unordered'] { list-style: disc; }
+.list[data-style='checklist'] { list-style: none; }
+.list input { margin-inline-end: 0.5rem; }
+
+.accordion {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.75rem;
+}
+
+.accordion summary {
+  cursor: pointer;
+  font-weight: 700;
+}

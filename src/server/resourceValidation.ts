@@ -1,6 +1,8 @@
 import { resourceDefinitions, type ResourceDocument, type ResourceName } from '@/src/content/adminResources';
 import { isAllowedImageSource } from '@/src/utilities/pageBuilder';
 import { ApiError } from './adminApi';
+import { usesRichBody } from '@/src/content/richBody';
+import { validateRichBody } from './richBodyValidation';
 
 export function validateResourceId(resource: ResourceName, id: string) {
   if (id === 'new' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 100
@@ -15,6 +17,7 @@ export function validateResource(resource: ResourceName, input: unknown): Resour
   const raw = input as Record<string, unknown>;
   const definition = resourceDefinitions[resource];
   const allowed = new Set(['published', ...definition.fields.map(field => field.key)]);
+  if (usesRichBody(resource)) allowed.add('richBody');
   if (Object.keys(raw).some(key => !allowed.has(key)) || typeof raw.published !== 'boolean') {
     throw new ApiError(400, 'Campos no permitidos o estado de publicación no válido.');
   }
@@ -50,5 +53,8 @@ export function validateResource(resource: ResourceName, input: unknown): Resour
   }
   if (result.image && !result.imageAlt) throw new ApiError(400, 'Describe la imagen para accesibilidad.');
   if (result.logo && !result.logoAlt) throw new ApiError(400, 'Describe el logo para accesibilidad.');
+  if (usesRichBody(resource) && Object.hasOwn(raw, 'richBody')) {
+    result.richBody = validateRichBody(raw.richBody);
+  }
   return result;
 }

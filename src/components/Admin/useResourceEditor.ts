@@ -8,6 +8,7 @@ import { uploadImage } from '@/src/utilities/cloudinary';
 import { contentRequest } from './contentRequest';
 import { confirmationTheme } from './confirmationTheme';
 import type { PreviewFile } from '@/src/components/Dropzone/types';
+import type { RichEditorHandle } from '@/src/components/ReactEditorJS/types';
 
 /** Persistence and async state are kept out of the form markup. */
 export function useResourceEditor(resource: ResourceName, id: string) {
@@ -28,7 +29,8 @@ export function useResourceEditor(resource: ResourceName, id: string) {
   const uploadedFiles = useRef(new WeakMap<File, string>());
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const dirty = JSON.stringify(document) !== saved || Object.keys(assets).length > 0;
+  const [bodyDirty, setBodyDirty] = useState(false);
+  const dirty = bodyDirty || JSON.stringify(document) !== saved || Object.keys(assets).length > 0;
 
   useEffect(() => {
     let active = true;
@@ -77,6 +79,12 @@ export function useResourceEditor(resource: ResourceName, id: string) {
     setMessage('');
   }
 
+  function markBodyDirty() {
+    if (pending.current) return;
+    setBodyDirty(true);
+    setMessage('');
+  }
+
   /** Ref lock also prevents two actions within the same React render. */
   async function perform(operation: () => Promise<void>) {
     if (pending.current || loading || loadFailed) return;
@@ -87,7 +95,7 @@ export function useResourceEditor(resource: ResourceName, id: string) {
     finally { pending.current = false; setBusy(false); }
   }
 
-  async function save(event?: FormEvent<HTMLFormElement>) {
+  async function save(event?: FormEvent<HTMLFormElement>, readBody?: RichEditorHandle['read']) {
     event?.preventDefault();
     await perform(async () => {
       if (document.published || JSON.parse(saved).published === true) {
@@ -102,6 +110,8 @@ export function useResourceEditor(resource: ResourceName, id: string) {
       }
       const target = creating ? slug : id;
       const nextDocument = { ...document };
+      const richBody = await readBody?.();
+      if (richBody) nextDocument.body = '';
       try {
         for (const [key, files] of Object.entries(assets)) {
           const asset = files[0];
@@ -121,8 +131,13 @@ export function useResourceEditor(resource: ResourceName, id: string) {
       } finally {
         setUploadingField(null);
       }
-      const result = await contentRequest(`${resource}/${encodeURIComponent(target)}`, 'PUT', { document: nextDocument, revision });
+      const result = await contentRequest(`${resource}/${encodeURIComponent(target)}`, 'PUT', {
+        document: richBody ? { ...nextDocument, richBody } : nextDocument,
+        revision,
+      });
+      if (richBody) nextDocument.richBody = result.richBody;
       setDocument(nextDocument);
+      setBodyDirty(false);
       setAssets({});
       setRevision(result.revision);
       setSaved(JSON.stringify(nextDocument));
@@ -156,6 +171,6 @@ export function useResourceEditor(resource: ResourceName, id: string) {
     setMessage('');
   }
 
-  return { definition, creating, document, slug, setSlug, revision, categories, loading, busy,
-    error, message, dirty, disabled: busy || loading || loadFailed, change, save, remove, assets, changeAssets, uploadingField };
+  return { definition, creating, document, slug, setSlug, revision, categories, loading, loadFailed, busy,
+    error, message, dirty, disabled: busy || loading || loadFailed, change, markBodyDirty, save, remove, assets, changeAssets, uploadingField };
 }

@@ -108,8 +108,25 @@ test('schema rejects arbitrary collections, fields, IDs, URLs, images and oversi
     { url: 'javascript:alert(1)' }, { url: 'https://user:password@example.test' },
     { image: 'https://evil.test/image.jpg', imageAlt: 'Imagen' }, { image: '/img/valid.jpg' },
   ]) assert.equal((await api.writeResource(request({ document: { ...document(), ...change }, revision: 0 }), 'services', 'web')).status, 400);
-  assert.equal((await api.writeResource(request({ document: { ...document(), body: 'x'.repeat(140000) }, revision: 0 }), 'services', 'web')).status, 413);
+  assert.equal((await api.writeResource(request({ document: { ...document(), body: 'x'.repeat(140000) }, revision: 0 }), 'blog', 'post')).status, 413);
+  assert.equal((await api.writeResource(request({ document: { ...document(), body: 'x'.repeat(270000) }, revision: 0 }), 'services', 'web')).status, 413);
   assert.equal(counters().writes, 0);
+});
+
+test('project writes persist normalized rich blocks and return them to the editor', async () => {
+  const { api, store } = setup();
+  const richBody = {
+    version: '2.31.7',
+    blocks: [{ id: 'client-id', type: 'paragraph', data: { text: '<b>Solución</b>' } }],
+  };
+  const response = await api.writeResource(
+    request({ document: { ...document(), richBody }, revision: 0 }),
+    'projects', 'demo',
+  );
+  const expected = { blocks: [{ type: 'paragraph', data: { text: '<b>Solución</b>' } }] };
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { revision: 1, richBody: expected });
+  assert.deepEqual(store.get('cms_projects/demo').document.richBody, expected);
 });
 
 test('categories must exist, and published resources require published categories', async () => {

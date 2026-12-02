@@ -124,7 +124,11 @@ npm run import:site-content -- --apply --project TU_PROJECT_ID
 
 La escritura es una transacción create-only: un registro existente se conserva íntegro, incluso si está despublicado o tiene datos distintos; repetir la migración no lo sobrescribe. Se validan documentos, IDs, orígenes de imágenes y descripciones alternativas antes de escribir. No se hacen peticiones a Cloudinary ni se duplican archivos. La simulación y la aplicación requieren una cuenta de servicio con permisos Firestore en el proyecto correcto. Si devuelve `PERMISSION_DENIED`, comprueba la base de datos/API de Firestore y el rol IAM de esa cuenta (por ejemplo, Cloud Datastore User para las operaciones de datos); el custom claim `admin: true` del usuario del navegador no otorga permisos IAM al servidor. No abras las reglas de acceso de clientes para solucionarlo.
 
-Los catálogos y artículos usan texto plano, escapado por React; no interpretan HTML ni incluyen Editor.js en esta adaptación. Imágenes JPG/PNG y URL alternativas están soportadas. No se trasladan las funciones de calendario, terapeuta ni galerías de Flor de luna. Las APIs de archivos admiten firma de video, pero los formularios actuales solo suben imágenes.
+Las fichas de **Servicios y Proyectos** se editan por bloques con Editor.js: párrafos, subtítulos H2/H3, listas y acordeones. El título, el resumen y las imágenes principales se siguen editando aparte. El texto existente se muestra sin cambios hasta que se guarda la ficha desde el editor. El servidor valida los bloques y limita el formato de texto a negritas, cursivas, saltos de línea y enlaces permitidos. **Blog y Empresa** siguen usando texto plano; las imágenes dentro de los bloques no están habilitadas.
+
+Si una ficha no tiene cuerpo, **Cargar contenido sugerido** permite llenar el editor de Nutriline, Kaband, BienTasty y los seis servicios del catálogo original. Para una ficha nueva, escribe primero su identificador: `nutriline`, `kaband`, `bientasty`, `web`, `sistemas`, `apps`, `tiendas`, `integraciones` o `evolucion`. La sugerencia completa los campos descriptivos vacíos, no cambia el estado de publicación y no se guarda hasta que confirmas el formulario.
+
+Imágenes JPG/PNG y URL alternativas están soportadas. No se trasladan las funciones de calendario, terapeuta ni galerías de Flor de luna. Las APIs de archivos admiten firma de video, pero los formularios actuales solo suben imágenes.
 
 ## Configurar proveedores (pasos manuales)
 

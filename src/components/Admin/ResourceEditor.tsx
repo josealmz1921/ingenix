@@ -1,7 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { useRef, useState } from 'react';
 import type { ResourceName } from '@/src/content/adminResources';
+import { plainTextBody, usesRichBody, type RichBody } from '@/src/content/richBody';
+import { getProjectDraft } from '@/src/content/projectDrafts';
+import { getServiceDraft } from '@/src/content/serviceDrafts';
+import type { RichEditorHandle } from '@/src/components/ReactEditorJS/types';
 import { useResourceEditor } from './useResourceEditor';
 import ResourceField from './ResourceField';
 import styles from './admin.module.css';
@@ -12,10 +18,35 @@ import { Form } from 'informed';
 import Input from '@/src/components/Input';
 import { validateSlug } from '@/src/utilities/formValidations';
 
+const ReactEditor = dynamic(() => import('@/src/components/ReactEditorJS'), {
+  ssr: false,
+  loading: () => 'Cargando editor…',
+});
+
 export default function ResourceEditor({ resource, id }: { resource: ResourceName; id: string }) {
+  const editorHandle = useRef<RichEditorHandle>(null);
+  const [suggestedBody, setSuggestedBody] = useState<RichBody | null>(null);
+  const [editedBody, setEditedBody] = useState(false);
+  const richContent = usesRichBody(resource);
   const editor = useResourceEditor(resource, id);
   const { definition, creating, document, revision, dirty, loading, error, message, disabled } =
     editor;
+  const draftId = creating ? editor.slug : id;
+  const draft = resource === 'projects' ? getProjectDraft(draftId)
+    : resource === 'services' ? getServiceDraft(draftId)
+    : undefined;
+  const showDraft = draft && !editedBody && !suggestedBody
+    && !(document.richBody?.blocks.length || String(document.body || '').trim());
+
+  function loadDraft() {
+    if (!showDraft) return;
+    const { body, ...fields } = draft;
+    for (const [field, value] of Object.entries(fields)) {
+      if (!document[field]) editor.change(field, value);
+    }
+    setSuggestedBody(body);
+    editor.markBodyDirty();
+  }
 
   return (
     <main className={styles.content}>
@@ -24,8 +55,7 @@ export default function ResourceEditor({ resource, id }: { resource: ResourceNam
         {creating ? 'Crear' : 'Editar'} {definition.singular.toLowerCase()}
       </h1>
       <p>
-        {dirty ? 'Cambios sin guardar' : `Revisión ${revision}`} · El contenido se guarda como texto
-        plano, sin interpretar HTML.
+        {dirty ? 'Cambios sin guardar' : `Revisión ${revision}`}
       </p>
       {definition.fields.some((field) => field.kind === 'image') && (
         <p>Selecciona o arrastra las imágenes. Se subirán únicamente al guardar. Cada campo admite una sola imagen.</p>
@@ -34,7 +64,14 @@ export default function ResourceEditor({ resource, id }: { resource: ResourceNam
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
 
-      <Form onSubmit={() => editor.save()} className={styles.form} noValidate>
+      <Form
+        onSubmit={() => editor.save(undefined, richContent ? async () => {
+          if (!editorHandle.current) throw new Error('El editor todavía no está listo.');
+          return await editorHandle.current.read();
+        } : undefined)}
+        className={styles.form}
+        noValidate
+      >
         <fieldset disabled={disabled} className={styles.form}>
           {creating && !definition.singleton && (
             <Input
@@ -50,6 +87,29 @@ export default function ResourceEditor({ resource, id }: { resource: ResourceNam
           )}
 
           {definition.fields.map((field) => {
+            if (field.key === 'body' && richContent) {
+              if (loading || editor.loadFailed) return null;
+
+              return (
+                <div key={field.key} className={styles.form}>
+                  {showDraft && (
+                    <button type="button" onClick={loadDraft}>
+                      Cargar contenido sugerido
+                    </button>
+                  )}
+                  <ReactEditor
+                    key={suggestedBody ? 'suggested' : 'stored'}
+                    editorHandle={editorHandle}
+                    initialValue={suggestedBody ?? document.richBody ?? plainTextBody(String(document.body || ''))}
+                    onChange={() => {
+                      setEditedBody(true);
+                      editor.markBodyDirty();
+                    }}
+                    disabled={disabled}
+                  />
+                </div>
+              );
+            }
             if (field.kind === 'image') {
               return (
                 <Dropzone

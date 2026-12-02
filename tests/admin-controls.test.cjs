@@ -119,10 +119,15 @@ test('all catalogue image fields render independent dropzones; projects preserve
   const field = load('src/components/Admin/ResourceField.tsx');
   const editorLoader = createLoader({
     'next/link': { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) },
-    './useResourceEditor': { useResourceEditor: resource => ({
-      definition: resourceDefinitions[resource], creating: true,
-      document: { ...emptyResource(resource), image: '/img/existing.png', logo: '/img/existing-logo.png' },
+    './useResourceEditor': { useResourceEditor: (resource, id) => ({
+      definition: resourceDefinitions[resource], creating: id === 'new',
+      document: {
+        ...emptyResource(resource),
+        image: '/img/existing.png', logo: '/img/existing-logo.png',
+        ...(id === 'web' ? { body: 'Contenido existente' } : {}),
+      },
       revision: 0, categories: [], loading: false, busy: false, disabled: false, dirty: false,
+      slug: 'apps',
       assets: {}, setSlug() {}, change() {}, save() {}, changeAssets() {},
     }) },
     './ResourceField': field,
@@ -136,7 +141,10 @@ test('all catalogue image fields render independent dropzones; projects preserve
     assert.equal((html.match(/type="file"/g) || []).length, resource === 'projects' ? 2 : 1, resource);
     assert.doesNotMatch(html, /<input[^>]+value="\/img\//, resource);
     assert.match(html, /role="switch"/, resource);
+    assert.equal(html.includes('Cargar contenido sugerido'), resource === 'services', resource);
   }
+  const existing = renderToStaticMarkup(React.createElement(ResourceEditor, { resource: 'services', id: 'web' }));
+  assert.doesNotMatch(existing, /Cargar contenido sugerido/);
 });
 
 test('drop selects locally, replaces a single file and rejects batches without invoking any upload', () => {
@@ -232,9 +240,9 @@ async function editorHarness(existingDocument) {
           ? { records: [], next: null }
           : { document: existingDocument, revision: 2 };
       }
-      calls.push(['save', body.document]);
+       calls.push(['save', body.document]);
       if (control.failSave) throw new Error('Save failed');
-      return { revision: 1 };
+       return { revision: 1, richBody: body.document.richBody };
     } },
   })('src/components/Admin/useResourceEditor.ts');
   function render() {
@@ -261,6 +269,19 @@ test('form uploads image and logo only on submit, then saves their independent U
   assert.equal(calls[2][1].image, 'https://example.test/image.png');
   assert.equal(calls[2][1].logo, 'https://example.test/logo.png');
   assert.deepEqual(render().assets, {});
+  assert.equal(render().dirty, false);
+});
+
+test('saving a project reads the last editor snapshot before persisting and clears the legacy body', async () => {
+  const { render, calls } = await editorHarness({ published: false, body: 'Texto anterior.' });
+  render().markBodyDirty();
+  assert.equal(render().dirty, true);
+  const richBody = { blocks: [{ type: 'paragraph', data: { text: 'Último cambio.' } }] };
+  await render().save(undefined, async () => {
+    assert.equal(calls.length, 0);
+    return richBody;
+  });
+  assert.deepEqual(calls[0], ['save', { published: false, body: '', richBody }]);
   assert.equal(render().dirty, false);
 });
 

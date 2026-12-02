@@ -1,8 +1,8 @@
 import Image from 'next/image';
 import type { ResourceRecord } from '@/src/content/adminResources';
 import styles from '@/src/components/Admin/admin.module.css';
+import RichArticleBody from './RichArticleBody';
 
-/** Plain text is deliberately rendered through React escaping, never innerHTML. */
 export default function ContentArticle({ record, project = false }: { record: ResourceRecord; project?: boolean }) {
   const content = record.document;
   return (
@@ -18,8 +18,12 @@ export default function ContentArticle({ record, project = false }: { record: Re
           className={styles.publicImage}
         />
       )}
-      {content.body && (
-        <p>{String(content.body)}</p>
+      {content.richBody ? (
+        <RichArticleBody body={content.richBody} />
+      ) : (
+        content.body && (
+          <p>{String(content.body)}</p>
+        )
       )}
       {content.email && (
         <p data-contact-placement="detail">
