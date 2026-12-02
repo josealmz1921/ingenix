@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getPublicRecord, isPublicSection } from '@/src/server/publicContent';
 import ContentArticle from '@/src/components/PublicContent/ContentArticle';
+import PublicPage from '@/src/components/Analytics/PublicPage';
 import styles from '@/src/components/Admin/admin.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -23,5 +24,14 @@ export default async function PublicDetail({ params }: Props) {
   if (!isPublicSection(section) || section === 'empresa') notFound();
   const record = await getPublicRecord(section, id);
   if (!record) notFound();
-  return <main id="contenido" className={styles.article}><Link href={`/${section}`}>← Volver</Link><ContentArticle record={record} /></main>;
+  return (
+    <PublicPage
+      path={`/${section}/${record.id}`}
+      categoryId={String(record.document.categoryId || '')}
+      className={styles.article}
+    >
+      <Link href={`/${section}`}>← Volver</Link>
+      <ContentArticle record={record} project={section === 'proyectos'} />
+    </PublicPage>
+  );
 }

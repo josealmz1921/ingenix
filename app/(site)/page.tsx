@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { getPublishedHome } from '@/src/server/publishedHome';
 import { getHomeContent } from '@/src/server/homeContent';
 import { getPublicContact } from '@/src/server/publicContent';
+import PublicPage from '@/src/components/Analytics/PublicPage';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,8 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   const [page, contact] = await Promise.all([getHomeContent(), getPublicContact()]);
   return (
-    <main id="contenido" className={styles.home}>
+    <PublicPage path="/" className={styles.home}>
       <HomePageRenderer page={page} contact={contact} />
-    </main>
+    </PublicPage>
   );
 }

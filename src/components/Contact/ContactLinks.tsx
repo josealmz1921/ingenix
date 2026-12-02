@@ -3,10 +3,12 @@ import { hasContactData } from '@/src/content/contact';
 import ContactIcon from './ContactIcon';
 import styles from './contact.module.css';
 
-export default function ContactLinks({ contact }: { contact: PublicContact }) {
+type Props = { contact: PublicContact; placement?: 'home_contact' | 'footer' };
+
+export default function ContactLinks({ contact, placement }: Props) {
   if (!hasContactData(contact)) return null;
   return (
-    <div className={styles.contact}>
+    <div className={styles.contact} data-contact-placement={placement}>
       {contact.address && <p className={styles.address}>{contact.address}</p>}
       {contact.links.length > 0 && (
         <ul className={styles.links} aria-label="Canales de contacto y redes sociales">
@@ -14,6 +16,7 @@ export default function ContactLinks({ contact }: { contact: PublicContact }) {
             <li key={link.channel}>
               <a
                 href={link.href}
+                data-contact-channel={placement ? link.channel : undefined}
                 {...(link.href.startsWith('https:') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               >
                 <ContactIcon channel={link.channel} />

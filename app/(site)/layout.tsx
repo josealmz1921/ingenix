@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Asap, DM_Sans } from "next/font/google";
+import Script from 'next/script';
 import Layout from '@/src/components/Layout';
+import SiteAnalytics from '@/src/components/Analytics/SiteAnalytics';
+import { getGtmId } from '@/src/components/Analytics/events';
 import { site } from '@/src/content/site';
 import "../globals.css";
 
@@ -30,6 +33,8 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const gtmId = getGtmId(process.env.NEXT_PUBLIC_GTM_ID);
+
   return (
     <html
       lang="es"
@@ -37,6 +42,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body>
         <Layout>{children}</Layout>
+        {gtmId && (
+          <>
+            <Script id="gtm-start" strategy="beforeInteractive">
+              {"window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});"}
+            </Script>
+            <Script
+              id="gtm-container"
+              src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}
+              strategy="afterInteractive"
+            />
+            <SiteAnalytics />
+          </>
+        )}
       </body>
     </html>
   );
