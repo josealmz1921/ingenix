@@ -20,6 +20,7 @@ export default function Dropzone({
   onDelete,
   maxFiles = 0,
   alt,
+  galleryAltMaxLength,
   disabled = false,
   uploading = false,
 }: DropzoneProps) {
@@ -63,8 +64,13 @@ export default function Dropzone({
     minSize: 1,
     maxSize: 5 * 1024 * 1024,
     disabled: locked,
-    onDropRejected: () => {
-      setError('Selecciona imágenes JPG o PNG de máximo 5 MiB, sin superar el límite de archivos.');
+    onDropRejected: (rejections) => {
+      const codes = rejections.flatMap(({ errors }) => errors.map(({ code }) => code));
+      if (codes.includes('too-many-files')) {
+        setError(maxFiles === 1 ? 'Selecciona una sola imagen.' : `Este campo admite un máximo de ${maxFiles} imágenes.`);
+      } else {
+        setError('Selecciona imágenes JPG o PNG de máximo 5 MiB por archivo.');
+      }
     },
     onDrop: (files, rejections) => {
       if (locked || rejections.length || !files.length) return;
@@ -143,7 +149,7 @@ export default function Dropzone({
                     )}
                     <img
                       src={asset.preview}
-                      alt={alt || asset.name || `Vista previa de ${label.toLowerCase()}`}
+                      alt={asset.alt || alt || asset.name || `Vista previa de ${label.toLowerCase()}`}
                     />
                     {maxFiles === 1 && (
                       <span className={styles.replaceHint}>
@@ -164,8 +170,27 @@ export default function Dropzone({
                 <p className={styles.fileData}>
                   {maxFiles !== 1 && `${index + 1}. `}
                   {asset.name || 'Imagen guardada'}
+                  {galleryAltMaxLength && index === 0 && ' · Portada'}
                   {asset.file && ` · ${(asset.file.size / 1024).toFixed(1)} KB`}
                 </p>
+                {galleryAltMaxLength && (
+                  <label className={styles.imageDescription}>
+                    Descripción de la imagen {index + 1}
+                    <input
+                      type="text"
+                      value={asset.alt ?? ''}
+                      maxLength={galleryAltMaxLength}
+                      required
+                      disabled={locked}
+                      onChange={(event) => {
+                        const description = event.target.value;
+                        update(values.map((file) => (
+                          file.preview === asset.preview ? { ...file, alt: description } : file
+                        )));
+                      }}
+                    />
+                  </label>
+                )}
               </SortableItem>
             ))}
           </SortableContext>
@@ -183,12 +208,17 @@ export default function Dropzone({
             <input {...getInputProps({ 'aria-label': `Seleccionar ${label.toLowerCase()}` })} />
             <PhotoIcon />
             <span id={`${id}-prompt`}>
-              {isDragActive ? 'Suelta la imagen aquí' : 'Selecciona o arrastra imágenes aquí'}
+              {galleryAltMaxLength
+                ? (isDragActive ? 'Suelta las imágenes aquí' : 'Agrega imágenes: selecciona o arrastra')
+                : (isDragActive ? 'Suelta la imagen aquí' : 'Selecciona o arrastra imágenes aquí')}
             </span>
           </div>
         )}
       </div>
-      <span id={`${id}-help`} className={styles.help}>JPG o PNG · Máximo 5 MiB por imagen</span>
+      <span id={`${id}-help`} className={styles.help}>
+        JPG o PNG · Máximo 5 MiB por imagen
+        {galleryAltMaxLength && ` · Hasta ${maxFiles} imágenes · Arrastra para ordenar; la primera es la portada`}
+      </span>
       {uploading && (
         <p role="status">Subiendo {label.toLowerCase()}…</p>
       )}

@@ -1,5 +1,6 @@
 import { socialNetworks } from './contact';
 import type { RichBody } from './richBody';
+import type { ProjectImage } from './projectGallery';
 
 /** Shared form metadata. Client validation is feedback; the server enforces validation and persistence. */
 export type ResourceName = 'services' | 'categories' | 'projects' | 'blog' | 'company' | 'contact';
@@ -51,7 +52,8 @@ export function isResource(value: string): value is ResourceName {
 export type ResourceDocument = {
   published: boolean;
   richBody?: RichBody;
-} & Record<string, string | boolean | RichBody | undefined>;
+  gallery?: ProjectImage[];
+} & Record<string, string | boolean | RichBody | ProjectImage[] | undefined>;
 export type ResourceRecord = { id: string; revision: number; document: ResourceDocument };
 
 export function emptyResource(resource: ResourceName): ResourceDocument {

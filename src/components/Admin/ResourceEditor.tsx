@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import type { ResourceName } from '@/src/content/adminResources';
 import { plainTextBody, usesRichBody, type RichBody } from '@/src/content/richBody';
 import { getProjectDraft } from '@/src/content/projectDrafts';
+import { getProjectGallery, MAX_PROJECT_IMAGES, PROJECT_IMAGE_ALT_MAX } from '@/src/content/projectGallery';
 import { getServiceDraft } from '@/src/content/serviceDrafts';
 import type { RichEditorHandle } from '@/src/components/ReactEditorJS/types';
 import { useResourceEditor } from './useResourceEditor';
@@ -58,7 +59,7 @@ export default function ResourceEditor({ resource, id }: { resource: ResourceNam
         {dirty ? 'Cambios sin guardar' : `Revisión ${revision}`}
       </p>
       {definition.fields.some((field) => field.kind === 'image') && (
-        <p>Selecciona o arrastra las imágenes. Se subirán únicamente al guardar. Cada campo admite una sola imagen.</p>
+        <p>Selecciona o arrastra las imágenes. Se subirán únicamente al guardar.</p>
       )}
       {loading && <LoadingPage message="Cargando contenido…" />}
       {error && <p role="alert">{error}</p>}
@@ -110,16 +111,20 @@ export default function ResourceEditor({ resource, id }: { resource: ResourceNam
                 </div>
               );
             }
+            if (resource === 'projects' && field.key === 'imageAlt') return null;
             if (field.kind === 'image') {
+              const isGallery = resource === 'projects' && field.key === 'image';
+              const storedAssets = isGallery
+                ? getProjectGallery(document).map(({ src, alt }) => ({ preview: src, alt }))
+                : document[field.key] ? [{ preview: String(document[field.key]) }] : [];
               return (
                 <Dropzone
                   key={field.key}
-                  label={field.label}
-                  values={editor.assets[field.key] ?? (
-                    document[field.key] ? [{ preview: String(document[field.key]) }] : []
-                  )}
-                  maxFiles={1}
-                  alt={String(document[field.key === 'logo' ? 'logoAlt' : 'imageAlt'] || '')}
+                  label={isGallery ? 'Galería del proyecto' : field.label}
+                  values={editor.assets[field.key] ?? storedAssets}
+                  maxFiles={isGallery ? MAX_PROJECT_IMAGES : 1}
+                  galleryAltMaxLength={isGallery ? PROJECT_IMAGE_ALT_MAX : undefined}
+                  alt={isGallery ? undefined : String(document[field.key === 'logo' ? 'logoAlt' : 'imageAlt'] || '')}
                   disabled={disabled}
                   uploading={editor.uploadingField === field.key}
                   onChange={(files) => editor.changeAssets(field.key, files)}

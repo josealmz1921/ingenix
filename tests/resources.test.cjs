@@ -129,6 +129,47 @@ test('project writes persist normalized rich blocks and return them to the edito
   assert.deepEqual(store.get('cms_projects/demo').document.richBody, expected);
 });
 
+test('project galleries persist in order, project the first image as cover, and can be cleared', async () => {
+  const { api } = setup();
+  const gallery = [
+    { src: '/img/second.png', alt: ' Segunda vista ' },
+    { src: '/img/first.png', alt: 'Primera vista' },
+  ];
+  const read = async () => {
+    const response = await api.readResources(request(null, 'admin', 'GET'), 'projects', 'demo');
+    return (await response.json()).document;
+  };
+  const save = (gallery, revision) => api.writeResource(request({
+    revision, document: { ...document(true), gallery, image: '/img/previous-cover.png' },
+  }), 'projects', 'demo');
+  assert.equal((await save(gallery, 0)).status, 200);
+  const saved = await read();
+  assert.deepEqual(saved.gallery, [{ ...gallery[0], alt: 'Segunda vista' }, gallery[1]]);
+  assert.equal(saved.image, '/img/second.png');
+  assert.equal(saved.imageAlt, 'Segunda vista');
+  assert.equal((await save([], 1)).status, 200);
+  assert.deepEqual((await read()).gallery, []);
+  assert.equal((await read()).image, '');
+});
+
+test('only projects accept bounded galleries with valid image sources and descriptions', async () => {
+  const { api, counters } = setup();
+  const photo = { src: '/img/demo.png', alt: 'Captura del proyecto' };
+  for (const gallery of [
+    null, {}, [null], [photo, photo], Array(11).fill(photo),
+    [{ ...photo, src: 'https://example.test/demo.png' }],
+    [{ ...photo, alt: ' ' }], [{ ...photo, alt: 'a'.repeat(241) }], [{ ...photo, unknown: true }],
+  ]) {
+    assert.equal((await api.writeResource(request({
+      revision: 0, document: { ...document(), gallery },
+    }), 'projects', 'demo')).status, 400);
+  }
+  assert.equal((await api.writeResource(request({
+    revision: 0, document: { ...document(), gallery: [photo] },
+  }), 'services', 'demo')).status, 400);
+  assert.equal(counters().writes, 0);
+});
+
 test('categories must exist, and published resources require published categories', async () => {
   const { api, store } = setup();
   const content = { ...document(true), categoryId: 'software' };
@@ -174,6 +215,34 @@ test('public articles render stored markup as literal text, never executable HTM
   }));
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<script/);
+});
+
+test('public projects render a carousel in gallery order and keep single legacy images static', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const load = createLoader({
+    'next/image': { __esModule: true, default: props => React.createElement('img', props) },
+  });
+  const { default: ContentArticle } = load('src/components/PublicContent/ContentArticle.tsx');
+  const render = fields => renderToStaticMarkup(React.createElement(ContentArticle, {
+    project: true,
+    record: { id: 'demo', revision: 0, document: { ...document(true), ...fields } },
+  }));
+  const legacy = { image: '/img/legacy.png', imageAlt: 'Imagen anterior' };
+  assert.match(render(legacy), /<img[^>]+alt="Imagen anterior"/);
+  assert.doesNotMatch(render(legacy), /aria-roledescription="carrusel"/);
+  assert.doesNotMatch(render({ ...legacy, gallery: [] }), /<img/);
+  const multi = render({
+    ...legacy,
+    gallery: [
+      { src: '/img/second.png', alt: 'Segunda vista' },
+      { src: '/img/first.png', alt: 'Primera vista' },
+    ],
+  });
+  assert.match(multi, /aria-roledescription="carrusel".*<img[^>]+alt="Segunda vista".*<img[^>]+alt="Primera vista"/);
+  assert.match(multi, /slick-prev/);
+  assert.match(multi, /slick-next/);
+  assert.doesNotMatch(multi, /legacy\.png/);
 });
 
 test('contact settings start empty, enforce a singleton, and use optimistic revisions', async () => {
