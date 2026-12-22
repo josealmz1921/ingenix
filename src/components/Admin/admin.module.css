@@ -165,7 +165,6 @@
 .article a { @apply text-[#9bc5ff] underline; }
 .publicImage { @apply max-h-[480px] w-full rounded-xl object-cover; }
 .galleryImage { @apply aspect-video w-full rounded-xl object-contain; }
-.projectCover { @apply aspect-video w-full max-w-sm rounded-xl object-cover; }
 
 @media (max-width: 1150px) {
   .shell { grid-template-columns: 208px minmax(0, 1fr); }

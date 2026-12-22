@@ -30,7 +30,10 @@ export default async function PublicDetail({ params }: Props) {
       categoryId={String(record.document.categoryId || '')}
       className={styles.article}
     >
-      <Link href={`/${section}`}>← Volver</Link>
+      <Link href={`/${section}`}>
+        <span aria-hidden="true">← </span>
+        {section === 'proyectos' ? 'Ver todos los proyectos' : 'Volver'}
+      </Link>
       <ContentArticle record={record} project={section === 'proyectos'} />
     </PublicPage>
   );
