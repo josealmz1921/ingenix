@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
 import { emptyResource, resourceDefinitions, type ResourceName, type ResourceDocument, type ResourceRecord } from '@/src/content/adminResources';
+import { MAX_PROJECT_IMAGES, PROJECT_IMAGE_ALT_MAX } from '@/src/content/projectGallery';
 import { uploadImage } from '@/src/utilities/cloudinary';
 import { contentRequest } from './contentRequest';
 import { confirmationTheme } from './confirmationTheme';
@@ -98,6 +99,11 @@ export function useResourceEditor(resource: ResourceName, id: string) {
   async function save(event?: FormEvent<HTMLFormElement>, readBody?: RichEditorHandle['read']) {
     event?.preventDefault();
     await perform(async () => {
+      if (resource === 'projects' && assets.image?.some(({ alt }) => (
+        !alt?.trim() || alt.length > PROJECT_IMAGE_ALT_MAX
+      ))) {
+        throw new Error('Describe cada imagen de la galería antes de guardar.');
+      }
       if (document.published || JSON.parse(saved).published === true) {
         const result = await Swal.fire({
           ...confirmationTheme(),
@@ -114,18 +120,23 @@ export function useResourceEditor(resource: ResourceName, id: string) {
       if (richBody) nextDocument.body = '';
       try {
         for (const [key, files] of Object.entries(assets)) {
-          const asset = files[0];
-          if (asset?.file) {
-            setUploadingField(key);
-            let url = uploadedFiles.current.get(asset.file);
-            if (!url) {
-              const result = await uploadImage(asset.file);
-              url = result.secure_url;
-              uploadedFiles.current.set(asset.file, url);
+          const uploaded = [];
+          for (const asset of files) {
+            let src = asset.preview;
+            if (asset.file) {
+              setUploadingField(key);
+              const cached = uploadedFiles.current.get(asset.file);
+              src = cached ?? (await uploadImage(asset.file)).secure_url;
+              if (!cached) uploadedFiles.current.set(asset.file, src);
             }
-            nextDocument[key] = url;
+            uploaded.push({ src, alt: asset.alt?.trim() ?? '' });
+          }
+          if (resource === 'projects' && key === 'image') {
+            nextDocument.gallery = uploaded;
+            nextDocument.image = uploaded[0]?.src ?? '';
+            nextDocument.imageAlt = uploaded[0]?.alt ?? '';
           } else {
-            nextDocument[key] = asset?.preview || '';
+            nextDocument[key] = uploaded[0]?.src ?? '';
           }
         }
       } finally {
@@ -163,10 +174,17 @@ export function useResourceEditor(resource: ResourceName, id: string) {
   function changeAssets(key: string, files: PreviewFile[]) {
     if (pending.current || loading || loadFailed) return;
     if (!definition.fields.some(field => field.key === key && field.kind === 'image')) return;
-    setAssets(current => ({ ...current, [key]: files.slice(0, 1) }));
+    const isGallery = resource === 'projects' && key === 'image';
+    if (isGallery && files.length > MAX_PROJECT_IMAGES) return;
+    setAssets(current => ({ ...current, [key]: isGallery ? files : files.slice(0, 1) }));
     if (!files.length) {
       const altKey = key === 'logo' ? 'logoAlt' : 'imageAlt';
-      setDocument(current => ({ ...current, [key]: '', [altKey]: '' }));
+      setDocument(current => ({
+        ...current,
+        [key]: '',
+        [altKey]: '',
+        ...(isGallery ? { gallery: [] } : {}),
+      }));
     }
     setMessage('');
   }

@@ -3,6 +3,7 @@ import { isAllowedImageSource } from '@/src/utilities/pageBuilder';
 import { ApiError } from './adminApi';
 import { usesRichBody } from '@/src/content/richBody';
 import { validateRichBody } from './richBodyValidation';
+import { MAX_PROJECT_IMAGES, PROJECT_IMAGE_ALT_MAX } from '@/src/content/projectGallery';
 
 export function validateResourceId(resource: ResourceName, id: string) {
   if (id === 'new' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 100
@@ -18,11 +19,13 @@ export function validateResource(resource: ResourceName, input: unknown): Resour
   const definition = resourceDefinitions[resource];
   const allowed = new Set(['published', ...definition.fields.map(field => field.key)]);
   if (usesRichBody(resource)) allowed.add('richBody');
+  if (resource === 'projects') allowed.add('gallery');
   if (Object.keys(raw).some(key => !allowed.has(key)) || typeof raw.published !== 'boolean') {
     throw new ApiError(400, 'Campos no permitidos o estado de publicación no válido.');
   }
   const result: ResourceDocument = { published: raw.published };
   for (const field of definition.fields) {
+    if (resource === 'projects' && Object.hasOwn(raw, 'gallery') && ['image', 'imageAlt'].includes(field.key)) continue;
     if (field.kind === 'checkbox') {
       const value = raw[field.key] ?? false;
       if (typeof value !== 'boolean') throw new ApiError(400, `${field.label}: valor no válido.`);
@@ -50,6 +53,31 @@ export function validateResource(resource: ResourceName, input: unknown): Resour
       if (!isAllowedImageSource(text)) throw new ApiError(400, 'Usa imágenes locales de /img/ o del Cloudinary configurado.');
     }
     result[field.key] = text;
+  }
+  if (resource === 'projects' && Object.hasOwn(raw, 'gallery')) {
+    if (!Array.isArray(raw.gallery) || raw.gallery.length > MAX_PROJECT_IMAGES) {
+      throw new ApiError(400, `La galería admite hasta ${MAX_PROJECT_IMAGES} imágenes.`);
+    }
+    const sources = new Set<string>();
+    result.gallery = raw.gallery.map((entry: unknown) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)
+        || Object.keys(entry).some(key => key !== 'src' && key !== 'alt')) {
+        throw new ApiError(400, 'Imagen de galería no válida.');
+      }
+      const { src, alt } = entry as Record<string, unknown>;
+      if (typeof src !== 'string' || src.length > 2048 || !isAllowedImageSource(src.trim())) {
+        throw new ApiError(400, 'Usa imágenes locales de /img/ o del Cloudinary configurado.');
+      }
+      if (typeof alt !== 'string' || alt.length > PROJECT_IMAGE_ALT_MAX || !alt.trim()) {
+        throw new ApiError(400, 'Describe cada imagen de la galería para accesibilidad.');
+      }
+      const source = src.trim();
+      if (sources.has(source)) throw new ApiError(400, 'La galería no admite imágenes duplicadas.');
+      sources.add(source);
+      return { src: source, alt: alt.trim() };
+    });
+    result.image = result.gallery[0]?.src ?? '';
+    result.imageAlt = result.gallery[0]?.alt ?? '';
   }
   if (result.image && !result.imageAlt) throw new ApiError(400, 'Describe la imagen para accesibilidad.');
   if (result.logo && !result.logoAlt) throw new ApiError(400, 'Describe el logo para accesibilidad.');

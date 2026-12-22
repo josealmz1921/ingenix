@@ -142,6 +142,13 @@ test('all catalogue image fields render independent dropzones; projects preserve
     assert.doesNotMatch(html, /<input[^>]+value="\/img\//, resource);
     assert.match(html, /role="switch"/, resource);
     assert.equal(html.includes('Cargar contenido sugerido'), resource === 'services', resource);
+    if (resource === 'projects') {
+      assert.match(html, /Galería del proyecto/);
+      assert.match(html, /<input[^>]+multiple=""[^>]*>/);
+      assert.match(html, /Imagen guardada · Portada/);
+      assert.match(html, /Descripción de la imagen 1/);
+      assert.match(html, /Reemplazar logo de la empresa/);
+    }
   }
   const existing = renderToStaticMarkup(React.createElement(ResourceEditor, { resource: 'services', id: 'web' }));
   assert.doesNotMatch(existing, /Cargar contenido sugerido/);
@@ -260,13 +267,14 @@ async function editorHarness(existingDocument) {
 test('form uploads image and logo only on submit, then saves their independent URLs', async () => {
   const { render, calls } = await editorHarness();
   const editor = render();
-  editor.changeAssets('image', [{ preview: 'blob:image', file: new File(['image'], 'image.png') }]);
+  editor.changeAssets('image', [{ preview: 'blob:image', file: new File(['image'], 'image.png'), alt: 'Imagen' }]);
   editor.changeAssets('logo', [{ preview: 'blob:logo', file: new File(['logo'], 'logo.png') }]);
   assert.equal(calls.length, 0);
   assert.equal(render().dirty, true);
   await render().save({ preventDefault() {} });
   assert.deepEqual(calls.map(call => call[0]), ['upload', 'upload', 'save']);
   assert.equal(calls[2][1].image, 'https://example.test/image.png');
+  assert.deepEqual(calls[2][1].gallery, [{ src: 'https://example.test/image.png', alt: 'Imagen' }]);
   assert.equal(calls[2][1].logo, 'https://example.test/logo.png');
   assert.deepEqual(render().assets, {});
   assert.equal(render().dirty, false);
@@ -289,7 +297,7 @@ test('failed upload retains selection, skips persistence and reuses successful u
   const { render, calls, control } = await editorHarness();
   const image = new File(['image'], 'image.png');
   const logo = new File(['logo'], 'logo.png');
-  render().changeAssets('image', [{ preview: 'blob:image', file: image }]);
+  render().changeAssets('image', [{ preview: 'blob:image', file: image, alt: 'Imagen' }]);
   render().changeAssets('logo', [{ preview: 'blob:logo', file: logo }]);
   control.failFile = logo;
   await render().save({ preventDefault() {} });
@@ -311,7 +319,7 @@ test('failed upload retains selection, skips persistence and reuses successful u
 test('cancelled publication does not upload selected files', async () => {
   const { render, calls, control } = await editorHarness();
   render().change('published', true);
-  render().changeAssets('image', [{ preview: 'blob:image', file: new File(['image'], 'image.png') }]);
+  render().changeAssets('image', [{ preview: 'blob:image', file: new File(['image'], 'image.png'), alt: 'Imagen' }]);
   control.confirmed = false;
   await render().save({ preventDefault() {} });
   assert.deepEqual(calls, []);
@@ -330,7 +338,7 @@ test('existing images load into the dropzone and saving unchanged assets never u
   await render().save({ preventDefault() {} });
   assert.deepEqual(calls, [['save', document]]);
   // Even an existing asset emitted through onChange has no File to upload.
-  render().changeAssets('image', [{ preview: document.image, position: 0 }]);
+  render().changeAssets('image', [{ preview: document.image, alt: document.imageAlt, position: 0 }]);
   await render().save({ preventDefault() {} });
   assert.equal(calls.filter(call => call[0] === 'upload').length, 0);
   assert.equal(render().document.image, document.image);
@@ -348,6 +356,31 @@ test('removing an existing image changes only the draft until submit and does no
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], 'save');
   assert.equal(calls[0][1].image, '');
+  assert.deepEqual(calls[0][1].gallery, []);
+});
+
+test('gallery uploads only new photos, preserves their order and promotes the first to cover', async () => {
+  const { render, calls } = await editorHarness({
+    published: false, image: '/img/old.png', imageAlt: 'Imagen anterior',
+  });
+  const file = new File(['image'], 'new.png');
+  const saved = { preview: '/img/old.png', alt: 'Imagen anterior' };
+  render().changeAssets('image', [{ preview: 'blob:new', file }, saved]);
+  await render().save();
+  assert.match(render().error, /Describe cada imagen/);
+  assert.deepEqual(calls, []);
+
+  render().changeAssets('image', [{ preview: 'blob:new', file, alt: 'Imagen nueva' }, saved]);
+  await render().save();
+  const gallery = [
+    { src: 'https://example.test/new.png', alt: 'Imagen nueva' },
+    { src: '/img/old.png', alt: 'Imagen anterior' },
+  ];
+  assert.deepEqual(calls, [
+    ['upload', 'new.png'],
+    ['save', { published: false, image: gallery[0].src, imageAlt: gallery[0].alt, gallery }],
+  ]);
+  assert.deepEqual(render().document.gallery, gallery);
 });
 
 test('confirmed removal emits onDelete and onChange; cancellation keeps the stored asset', async () => {

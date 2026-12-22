@@ -12,6 +12,8 @@
 .previewTarget.active { background: var(--admin-selected); outline: 2px dashed var(--admin-accent); }
 .replaceHint { @apply absolute inset-x-0 bottom-0 px-2 py-1 text-center; background: var(--admin-surface); color: var(--admin-text); font-size: .7rem; }
 .fileData { @apply mt-2 break-words; color: var(--admin-muted); font-size: .7rem; }
+.imageDescription { @apply mt-2 grid gap-1; color: var(--admin-text); font-size: .75rem; }
+.imageDescription input { @apply min-w-0 w-full; }
 .target { @apply flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded border border-dashed p-4 text-center; border-color: var(--admin-border); background: var(--admin-input); color: var(--admin-text); font-size: .8rem; }
 .target:hover, .target.active { border-color: var(--admin-accent); background: var(--admin-selected); }
 .target[aria-disabled='true'] { @apply cursor-not-allowed opacity-60; }

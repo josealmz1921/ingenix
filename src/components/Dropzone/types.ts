@@ -3,6 +3,7 @@ export type PreviewFile = {
   file?: File | null;
   name?: string;
   position?: number;
+  alt?: string;
 };
 
 export type DropzoneProps = {
@@ -13,6 +14,7 @@ export type DropzoneProps = {
   onDelete?: (file: PreviewFile) => void | Promise<void>;
   maxFiles?: number;
   alt?: string;
+  galleryAltMaxLength?: number;
   disabled?: boolean;
   uploading?: boolean;
 };
