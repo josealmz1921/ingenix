@@ -19,6 +19,9 @@ export async function readResources(request: Request, name: string, id?: string)
     const collection = resourceCollection(resource);
     if (id) {
       const snapshot = await collection.doc(validateResourceId(resource, id)).get();
+      if (resource === 'blog' && new URL(request.url).searchParams.get('availability') === '1') {
+        return apiResponse({ available: !snapshot.exists });
+      }
       if (!snapshot.exists && resource === 'contact') {
         return apiResponse({ id, revision: 0, document: emptyResource(resource) });
       }
@@ -51,6 +54,9 @@ export async function writeResource(request: Request, name: string, id: string, 
     const ref = resourceCollection(resource).doc(id);
     const revision = await db.runTransaction(async transaction => {
       const current = await transaction.get(ref);
+      if (resource === 'blog' && !remove && body.revision === 0 && current.exists) {
+        throw new ApiError(409, 'Ese slug ya está en uso. Elige otro para el artículo.');
+      }
       if ((current.data()?.revision ?? 0) !== body.revision) throw new ApiError(409, 'Otra sesión cambió el contenido. Recarga antes de continuar.');
       if (remove) {
         if (!current.exists) throw new ApiError(404, 'Contenido no encontrado.');

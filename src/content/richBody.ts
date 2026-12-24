@@ -14,7 +14,7 @@ export type RichBody = { blocks: RichBlock[] };
 export const RICH_BODY_MAX_BLOCKS = 150;
 
 export function usesRichBody(resource: string) {
-  return resource === 'services' || resource === 'projects';
+  return resource === 'services' || resource === 'projects' || resource === 'blog';
 }
 
 const escaped: Record<string, string> = {

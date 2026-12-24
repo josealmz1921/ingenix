@@ -2,12 +2,12 @@ import { resourceDefinitions, type ResourceDocument, type ResourceName } from '@
 import { isAllowedImageSource } from '@/src/utilities/pageBuilder';
 import { ApiError } from './adminApi';
 import { usesRichBody } from '@/src/content/richBody';
-import { validateRichBody } from './richBodyValidation';
+import { hasRichText, validateRichBody } from './richBodyValidation';
 import { MAX_PROJECT_IMAGES, PROJECT_IMAGE_ALT_MAX } from '@/src/content/projectGallery';
+import { validateSlug } from '@/src/utilities/formValidations';
 
 export function validateResourceId(resource: ResourceName, id: string) {
-  if (id === 'new' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 100
-    || (resourceDefinitions[resource].singleton && id !== 'profile')) {
+  if (validateSlug(id) || (resourceDefinitions[resource].singleton && id !== 'profile')) {
     throw new ApiError(400, 'Identificador no válido. Usa letras minúsculas, números y guiones.');
   }
   return id;
@@ -23,6 +23,9 @@ export function validateResource(resource: ResourceName, input: unknown): Resour
   if (Object.keys(raw).some(key => !allowed.has(key)) || typeof raw.published !== 'boolean') {
     throw new ApiError(400, 'Campos no permitidos o estado de publicación no válido.');
   }
+  const richBody = usesRichBody(resource) && Object.hasOwn(raw, 'richBody')
+    ? validateRichBody(raw.richBody, resource === 'blog')
+    : undefined;
   const result: ResourceDocument = { published: raw.published };
   for (const field of definition.fields) {
     if (resource === 'projects' && Object.hasOwn(raw, 'gallery') && ['image', 'imageAlt'].includes(field.key)) continue;
@@ -35,7 +38,9 @@ export function validateResource(resource: ResourceName, input: unknown): Resour
     const value = raw[field.key] ?? '';
     if (typeof value !== 'string' || value.length > field.max) throw new ApiError(400, `${field.label}: máximo ${field.max} caracteres.`);
     const text = value.trim();
-    if (field.required && !text) throw new ApiError(400, `${field.label} es obligatorio.`);
+    if (field.required && !text && !(field.key === 'body' && richBody)) {
+      throw new ApiError(400, `${field.label} es obligatorio.`);
+    }
     if (text && field.kind === 'url') {
       let valid = false;
       try { const url = new URL(text); valid = url.protocol === 'https:' && !url.username && !url.password; } catch { /* Invalid URL. */ }
@@ -81,8 +86,12 @@ export function validateResource(resource: ResourceName, input: unknown): Resour
   }
   if (result.image && !result.imageAlt) throw new ApiError(400, 'Describe la imagen para accesibilidad.');
   if (result.logo && !result.logoAlt) throw new ApiError(400, 'Describe el logo para accesibilidad.');
-  if (usesRichBody(resource) && Object.hasOwn(raw, 'richBody')) {
-    result.richBody = validateRichBody(raw.richBody);
+  if (result.seoImage && !result.seoImageAlt) {
+    throw new ApiError(400, 'Describe la imagen para compartir.');
   }
+  if (resource === 'blog' && richBody && !hasRichText(richBody)) {
+    throw new ApiError(400, 'Escribe el contenido del artículo.');
+  }
+  if (richBody) result.richBody = richBody;
   return result;
 }

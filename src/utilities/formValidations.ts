@@ -11,10 +11,22 @@ export function invalidEmail(value: unknown) {
     ? undefined : 'Ingresa un correo válido.';
 }
 
+export const SLUG_MAX_LENGTH = 100;
+
+export function formatSlug(text: string) {
+  return text.normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, SLUG_MAX_LENGTH)
+    .replace(/-$/, '');
+}
+
 export function validateSlug(value: unknown) {
   const text = String(value ?? '');
-  return isRequired(value) || (text !== 'new' && text.length <= 100 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(text)
-    ? undefined : 'Usa hasta 100 caracteres: letras minúsculas, números y guiones. No uses «new».');
+  return isRequired(value) || (text !== 'new' && text.length <= SLUG_MAX_LENGTH && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(text)
+    ? undefined : `Usa hasta ${SLUG_MAX_LENGTH} caracteres: letras minúsculas, números y guiones. No uses «new».`);
 }
 
 export function validateContentField(field: ContentField, value: unknown, hasImage = false) {

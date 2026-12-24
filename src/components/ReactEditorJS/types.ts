@@ -9,4 +9,5 @@ export type ReactEditorProps = {
   editorHandle: RefObject<RichEditorHandle | null>;
   onChange: () => void;
   disabled: boolean;
+  blog?: boolean;
 };

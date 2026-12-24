@@ -108,9 +108,78 @@ test('schema rejects arbitrary collections, fields, IDs, URLs, images and oversi
     { url: 'javascript:alert(1)' }, { url: 'https://user:password@example.test' },
     { image: 'https://evil.test/image.jpg', imageAlt: 'Imagen' }, { image: '/img/valid.jpg' },
   ]) assert.equal((await api.writeResource(request({ document: { ...document(), ...change }, revision: 0 }), 'services', 'web')).status, 400);
-  assert.equal((await api.writeResource(request({ document: { ...document(), body: 'x'.repeat(140000) }, revision: 0 }), 'blog', 'post')).status, 413);
+  assert.equal((await api.writeResource(request({ document: { ...document(), body: 'x'.repeat(270000) }, revision: 0 }), 'blog', 'post')).status, 413);
   assert.equal((await api.writeResource(request({ document: { ...document(), body: 'x'.repeat(270000) }, revision: 0 }), 'services', 'web')).status, 413);
   assert.equal(counters().writes, 0);
+});
+
+test('blog checks slug availability including drafts and rejects duplicate creations without overwriting', async () => {
+  const { api, store } = setup();
+  const check = async (slug, token = 'admin') => api.readResources(new Request(
+    `https://example.test/api/admin/content/blog/${slug}?availability=1`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  ), 'blog', slug);
+  const save = (content, revision = 0) => api.writeResource(
+    request({ document: content, revision }), 'blog', 'un-articulo',
+  );
+  assert.equal((await check('un-articulo', 'user')).status, 403);
+  assert.equal((await check('new')).status, 400);
+  assert.deepEqual(await (await check('un-articulo')).json(), { available: true });
+  const article = {
+    ...document(),
+    seoTitle: ' Título SEO ',
+    seoDescription: 'Descripción SEO',
+    seoImage: '/img/social.png',
+    seoImageAlt: 'Portada para compartir',
+  };
+  assert.equal((await save({ ...article, seoImageAlt: '' })).status, 400);
+  assert.equal((await save({ ...article, seoDescription: 'a'.repeat(161) })).status, 400);
+  assert.equal((await save(article)).status, 200);
+  assert.deepEqual(await (await check('un-articulo')).json(), { available: false });
+  const duplicate = await save({ ...article, title: 'Otro artículo' });
+  assert.equal(duplicate.status, 409);
+  assert.match((await duplicate.json()).error, /slug ya está en uso/);
+  assert.equal(store.get('cms_blog/un-articulo').document.title, article.title);
+  assert.equal(store.get('cms_blog/un-articulo').document.seoTitle, 'Título SEO');
+  assert.equal((await save({ ...article, published: true }, 1)).status, 200);
+  assert.deepEqual(await (await check('un-articulo')).json(), { available: false });
+});
+
+test('blog metadata uses optional SEO overrides and falls back to article content', async () => {
+  let article = {
+    ...document(true),
+    image: '/img/cover.png',
+    imageAlt: 'Portada',
+  };
+  const load = createLoader({
+    '@/src/server/publicContent': {
+      isPublicSection: (section) => section === 'blog',
+      getPublicRecord: async () => ({ document: article }),
+    },
+    '@/src/components/PublicContent/ContentArticle': {},
+    '@/src/components/Analytics/PublicPage': {},
+  });
+  const { generateMetadata } = load('app/(site)/[section]/[id]/page.tsx');
+  const getMetadata = () => generateMetadata({ params: Promise.resolve({ section: 'blog', id: 'un-articulo' }) });
+  const fallback = await getMetadata();
+  assert.equal(fallback.title, article.title);
+  assert.equal(fallback.description, article.description);
+  assert.equal(fallback.alternates.canonical, '/blog/un-articulo');
+  assert.deepEqual(fallback.openGraph.images, [{ url: article.image, alt: article.imageAlt }]);
+
+  article = {
+    ...article,
+    seoTitle: 'Título buscadores',
+    seoDescription: 'Descripción buscadores',
+    seoImage: '/img/social.png',
+    seoImageAlt: 'Portada al compartir',
+  };
+  const custom = await getMetadata();
+  assert.equal(custom.openGraph.type, 'article');
+  assert.equal(custom.title, article.seoTitle);
+  assert.equal(custom.description, article.seoDescription);
+  assert.equal(custom.twitter.card, 'summary_large_image');
+  assert.deepEqual(custom.twitter.images, [{ url: article.seoImage, alt: article.seoImageAlt }]);
 });
 
 test('project writes persist normalized rich blocks and return them to the editor', async () => {

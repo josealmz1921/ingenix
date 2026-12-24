@@ -27,7 +27,7 @@ function inline(value: unknown, max: number) {
   });
 }
 
-export function validateRichBody(input: unknown): RichBody {
+export function validateRichBody(input: unknown, blog = false): RichBody {
   const { blocks } = object(input);
   if (!Array.isArray(blocks) || blocks.length > RICH_BODY_MAX_BLOCKS) invalid();
 
@@ -61,6 +61,7 @@ export function validateRichBody(input: unknown): RichBody {
           return { type, data: { style, items: listItems(data.items, style === 'checklist') } };
         }
         case 'accordion':
+          if (blog) invalid();
           return { type, data: { title: text(data.title, 200).trim(), content: text(data.content, 5000) } };
         default:
           return invalid();
@@ -69,4 +70,22 @@ export function validateRichBody(input: unknown): RichBody {
   };
   if (new TextEncoder().encode(JSON.stringify(result)).length > MAX_BODY_BYTES) invalid();
   return result;
+}
+
+export function hasRichText(body: RichBody) {
+  const hasText = (text: string) => Boolean(text.replace(/<[^>]*>|&nbsp;/g, '').trim());
+  const hasListText = (items: RichListItem[]): boolean =>
+    items.some((item) => hasText(item.content) || hasListText(item.items));
+
+  return body.blocks.some((block) => {
+    switch (block.type) {
+      case 'paragraph':
+      case 'header':
+        return hasText(block.data.text);
+      case 'list':
+        return hasListText(block.data.items);
+      case 'accordion':
+        return Boolean(block.data.title || block.data.content.trim());
+    }
+  });
 }

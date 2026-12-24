@@ -3,10 +3,10 @@
 import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from 'react';
 import EditorJS from '@editorjs/editorjs';
 import classes from './reactEditor.module.css';
-import { EDITOR_JS_TOOLS } from './tools';
+import { BLOG_EDITOR_JS_TOOLS, EDITOR_JS_TOOLS } from './tools';
 import type { ReactEditorProps } from './types';
 
-export default function ReactEditor({ initialValue, editorHandle, onChange, disabled }: ReactEditorProps) {
+export default function ReactEditor({ initialValue, editorHandle, onChange, disabled, blog = false }: ReactEditorProps) {
   const holder = useRef<HTMLDivElement>(null);
   const initialData = useRef(initialValue);
   const editor = useRef<EditorJS | null>(null);
@@ -32,8 +32,9 @@ export default function ReactEditor({ initialValue, editorHandle, onChange, disa
       try {
         instance = new EditorJS({
           holder: holder.current,
-          tools: EDITOR_JS_TOOLS,
-          placeholder: 'Escribe el contenido de esta ficha…',
+          tools: blog ? BLOG_EDITOR_JS_TOOLS : EDITOR_JS_TOOLS,
+          ...(blog ? { inlineToolbar: ['bold', 'italic', 'link'], minHeight: 250 } : {}),
+          placeholder: blog ? 'Escribe el contenido de tu artículo…' : 'Escribe el contenido de esta ficha…',
           data: initialData.current,
           onChange: () => { if (active) notifyChange(); },
         });
@@ -54,16 +55,17 @@ export default function ReactEditor({ initialValue, editorHandle, onChange, disa
         void current.isReady.then(() => current.destroy(), () => {});
       }
     };
-  }, []);
+  }, [blog]);
 
+  const heading = blog ? 'Contenido del artículo' : 'Contenido de la ficha';
   return (
     <section
-      aria-label="Contenido de la ficha"
+      aria-label={heading}
       className={classes.editorContainer}
       inert={disabled}
       onInputCapture={onChange}
     >
-      <h2>Contenido de la ficha</h2>
+      <h2>{heading}</h2>
       <p>Usa el botón «+» para añadir un bloque.</p>
       {failed && (
         <p role="alert">No se pudo cargar el editor. Recarga la página antes de guardar.</p>

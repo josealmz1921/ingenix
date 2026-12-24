@@ -6,6 +6,7 @@ import Swal from 'sweetalert2';
 import { emptyResource, resourceDefinitions, type ResourceName, type ResourceDocument, type ResourceRecord } from '@/src/content/adminResources';
 import { MAX_PROJECT_IMAGES, PROJECT_IMAGE_ALT_MAX } from '@/src/content/projectGallery';
 import { uploadImage } from '@/src/utilities/cloudinary';
+import { formatSlug, validateSlug } from '@/src/utilities/formValidations';
 import { contentRequest } from './contentRequest';
 import { confirmationTheme } from './confirmationTheme';
 import type { PreviewFile } from '@/src/components/Dropzone/types';
@@ -20,6 +21,7 @@ export function useResourceEditor(resource: ResourceName, id: string) {
   const [document, setDocument] = useState<ResourceDocument>(() => emptyResource(resource));
   const [saved, setSaved] = useState(() => JSON.stringify(emptyResource(resource)));
   const [slug, setSlug] = useState(definition.singleton ? 'profile' : '');
+  const [slugCheck, setSlugCheck] = useState<{ slug: string; message: string } | null>(null);
   const [revision, setRevision] = useState(0);
   const [categories, setCategories] = useState<ResourceRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,9 +98,44 @@ export function useResourceEditor(resource: ResourceName, id: string) {
     finally { pending.current = false; setBusy(false); }
   }
 
+  function changeSlug(value: string) {
+    if (value === slug) return;
+    setSlug(value);
+    setSlugCheck(null);
+  }
+
+  async function assertBlogSlugAvailable(value: string) {
+    const invalid = validateSlug(value);
+    if (invalid) throw new Error(invalid);
+    const result = await contentRequest(`blog/${encodeURIComponent(value)}?availability=1`);
+    if (!result.available) throw new Error('Ese slug ya está en uso. Elige otro para el artículo.');
+  }
+
+  async function formatAndCheckSlug() {
+    await perform(async () => {
+      const formatted = formatSlug(slug.trim() || String(document.title || ''));
+      setSlug(formatted);
+      setSlugCheck(null);
+      try {
+        if (!formatted) throw new Error('Escribe un slug o un título con letras o números.');
+        await assertBlogSlugAvailable(formatted);
+        setSlugCheck({ slug: formatted, message: 'Slug disponible.' });
+      } catch (reason) {
+        setSlugCheck({
+          slug: formatted,
+          message: reason instanceof Error ? reason.message : 'No se pudo comprobar el slug.',
+        });
+      }
+    });
+  }
+
   async function save(event?: FormEvent<HTMLFormElement>, readBody?: RichEditorHandle['read']) {
     event?.preventDefault();
     await perform(async () => {
+      if (creating && resource === 'blog') {
+        setSlugCheck(null);
+        await assertBlogSlugAvailable(slug);
+      }
       if (resource === 'projects' && assets.image?.some(({ alt }) => (
         !alt?.trim() || alt.length > PROJECT_IMAGE_ALT_MAX
       ))) {
@@ -178,7 +215,7 @@ export function useResourceEditor(resource: ResourceName, id: string) {
     if (isGallery && files.length > MAX_PROJECT_IMAGES) return;
     setAssets(current => ({ ...current, [key]: isGallery ? files : files.slice(0, 1) }));
     if (!files.length) {
-      const altKey = key === 'logo' ? 'logoAlt' : 'imageAlt';
+      const altKey = `${key}Alt`;
       setDocument(current => ({
         ...current,
         [key]: '',
@@ -189,6 +226,7 @@ export function useResourceEditor(resource: ResourceName, id: string) {
     setMessage('');
   }
 
-  return { definition, creating, document, slug, setSlug, revision, categories, loading, loadFailed, busy,
+  const slugFeedback = slugCheck?.slug === slug ? slugCheck.message : '';
+  return { definition, creating, document, slug, changeSlug, slugFeedback, formatAndCheckSlug, revision, categories, loading, loadFailed, busy,
     error, message, dirty, disabled: busy || loading || loadFailed, change, markBodyDirty, save, remove, assets, changeAssets, uploadingField };
 }

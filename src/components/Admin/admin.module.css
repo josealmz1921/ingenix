@@ -136,6 +136,59 @@
 .content > [role="status"] { padding: .85rem 1rem; border-radius: 8px; background: var(--admin-raised); color: var(--admin-accent); font-size: .8rem; }
 .errorMessage { @apply mx-4 my-3; }
 
+/* Blog: keep the writing surface wide and the article settings within reach. */
+.blogForm {
+  @apply max-w-none;
+  container: blog-editor / inline-size;
+}
+.blogForm > fieldset.form {
+  @apply min-w-0 border-0 bg-transparent p-0;
+  max-width: none;
+}
+.blogToolbar {
+  @apply sticky top-0 z-20 grid gap-2 rounded-xl px-4 py-3;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  box-shadow: 0 6px 18px #0003;
+}
+.blogToolbarRow { @apply flex flex-wrap items-center justify-between gap-2; }
+.blogToolbarRow > p, .blogCard > p, .blogSlugHelp > p, .blogSeoFields > p {
+  color: var(--admin-muted);
+  font-size: .75rem;
+  line-height: 1.55;
+}
+.blogToolbar > [role="status"], .blogSlugHelp > [role="status"] {
+  color: var(--admin-accent);
+  font-size: .8rem;
+}
+.blogLayout { @apply grid min-w-0 items-start gap-5; grid-template-columns: minmax(0, 1fr); }
+.blogSidebar, .blogCard, .blogSlug, .blogSeoFields { @apply grid min-w-0 gap-4; }
+.blogCard, .blogSeo {
+  @apply min-w-0 rounded-xl p-4;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+}
+.blogCard > h2, .blogSeo > summary { @apply font-semibold; font-size: .9rem; }
+.blogSlug { @apply gap-2 border-t pt-4; border-color: var(--admin-border); }
+.blogSlug button { @apply justify-self-start; }
+.blogEditorBody { @apply min-w-0; isolation: isolate; }
+.blogSeo > summary { @apply cursor-pointer; }
+.blogSeo > summary > span {
+  @apply ml-1 rounded-full px-2 py-1 font-normal;
+  background: var(--admin-raised);
+  color: var(--admin-muted);
+  font-size: .7rem;
+}
+.blogSeoFields { @apply mt-4 border-t pt-4; border-color: var(--admin-border); }
+.blogForm :is(input, textarea, select) { scroll-margin-block-start: 8rem; }
+.blogForm .blogLayout textarea { @apply min-h-[6rem]; }
+.blogSidebar > button.danger { @apply ml-0 justify-self-start; }
+
+@container blog-editor (min-width: 760px) {
+  .blogLayout { grid-template-columns: minmax(0, 1fr) minmax(270px, 32%); }
+  .blogCard { @apply p-5; }
+}
+
 /* Access states and login. */
 .center {
   composes: theme from './theme.module.css';

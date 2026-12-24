@@ -73,11 +73,26 @@ test('projects and services render validated blocks without replacing the articl
 });
 
 test('rich content only accepts supported resources and bounded block structures', () => {
-  assert.throws(() => validate([], 'blog'), /Campos no permitidos/);
+  assert.throws(() => validate([], 'company'), /Campos no permitidos/);
   assert.throws(() => validate([{ type: 'unknown', data: {} }]), /bloques no válidos/);
   assert.throws(() => validate([{ type: 'header', data: { text: 'Título', level: 1 } }]), /bloques no válidos/);
   assert.throws(() => validate(Array.from({ length: 151 }, () => paragraph('texto'))), /supera el límite/);
   assert.throws(() => validate([paragraph('ñ'.repeat(100_000))]), /supera el límite/);
+});
+
+test('blog preserves legacy text and requires meaningful content in the text editor', () => {
+  const legacy = validate(undefined, 'blog');
+  assert.match(render(legacy), /Cuerpo anterior/);
+  const document = validateResource('blog', {
+    ...legacy,
+    body: '',
+    richBody: { blocks: [paragraph('<em>Contenido del artículo</em>')] },
+  });
+  assert.match(render(document), /<em>Contenido del artículo<\/em>/);
+  assert.throws(() => validate([paragraph('<strong>&nbsp;<br></strong>')], 'blog'), /Escribe el contenido/);
+  assert.throws(() => validate([
+    { type: 'accordion', data: { title: 'Título', content: 'Cuerpo' } },
+  ], 'blog'), /bloques no válidos/);
 });
 
 test('rich content keeps approved markup and strips unapproved link protocols and attributes', () => {
