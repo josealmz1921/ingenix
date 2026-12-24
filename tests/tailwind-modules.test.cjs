@@ -74,6 +74,9 @@ test('compiled styles retain responsive navigation, form dimensions and accessib
   assert.equal(declaration(admin, '.sidebar', 'position', '(max-width: 767px)'), 'fixed');
   assert.equal(declaration(admin, '.sidebar', 'height', '(max-width: 767px)'), 'calc(80px + env(safe-area-inset-bottom))');
   assert.equal(declaration(admin, '.form input, .form textarea, .form select', 'min-height'), '44px');
+  assert.equal(declaration(admin, '.blogToolbar', 'position'), 'sticky');
+  assert.equal(declaration(admin, '.blogLayout', 'grid-template-columns'), 'minmax(0, 1fr)');
+  assert.equal(declaration(admin, '.blogLayout', 'grid-template-columns', 'blog-editor (min-width: 760px)'), 'minmax(0, 1fr) minmax(270px, 32%)');
   assert.equal(declaration(admin, '.card', 'align-content'), 'start');
   assert.equal(declaration(admin, '.shell', 'composes'), "theme from './theme.module.css'");
 });

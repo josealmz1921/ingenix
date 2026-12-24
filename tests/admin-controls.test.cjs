@@ -8,7 +8,7 @@ const dropzoneLoader = mocks => createLoader({ './SortableItem': sortableItem, .
 
 test('Informed validators enforce resource rules before uploads without requiring optional fields', () => {
   const load = createLoader();
-  const { validateContentField, validateSlug, isRequired, invalidEmail } = load('src/utilities/formValidations.ts');
+  const { formatSlug, validateContentField, validateSlug, isRequired, invalidEmail } = load('src/utilities/formValidations.ts');
   const { resourceDefinitions } = load('src/content/adminResources.ts');
   const field = key => resourceDefinitions.contact.fields.find(field => field.key === key);
   assert.ok(isRequired('   '));
@@ -17,6 +17,9 @@ test('Informed validators enforce resource rules before uploads without requirin
   assert.equal(invalidEmail(' usuario@example.com '), undefined);
   for (const slug of ['', 'new', 'Mi proyecto', 'a'.repeat(101), 'a--b']) assert.ok(validateSlug(slug), slug);
   assert.equal(validateSlug('mi-proyecto-1'), undefined);
+  assert.equal(formatSlug('  ¿Cómo está el Niño? · Edición 2  '), 'como-esta-el-nino-edicion-2');
+  assert.equal(formatSlug(`${'a'.repeat(99)} - resto`), 'a'.repeat(99));
+  assert.equal(formatSlug('… 🌙'), '');
   for (const definition of Object.values(resourceDefinitions)) {
     for (const field of definition.fields.filter(field => !['image', 'checkbox'].includes(field.kind))) {
       assert.equal(Boolean(validateContentField(field, '')), Boolean(field.required), field.key);
@@ -128,7 +131,7 @@ test('all catalogue image fields render independent dropzones; projects preserve
       },
       revision: 0, categories: [], loading: false, busy: false, disabled: false, dirty: false,
       slug: 'apps',
-      assets: {}, setSlug() {}, change() {}, save() {}, changeAssets() {},
+      assets: {}, changeSlug() {}, formatAndCheckSlug() {}, change() {}, save() {}, changeAssets() {},
     }) },
     './ResourceField': field,
     '@/src/components/Dropzone/Dropzone': dropzone,
@@ -138,10 +141,18 @@ test('all catalogue image fields render independent dropzones; projects preserve
   const { default: ResourceEditor } = editorLoader('src/components/Admin/ResourceEditor.tsx');
   for (const resource of ['services', 'projects', 'blog', 'company']) {
     const html = renderToStaticMarkup(React.createElement(ResourceEditor, { resource, id: 'new' }));
-    assert.equal((html.match(/type="file"/g) || []).length, resource === 'projects' ? 2 : 1, resource);
+    assert.equal((html.match(/type="file"/g) || []).length, ['blog', 'projects'].includes(resource) ? 2 : 1, resource);
     assert.doesNotMatch(html, /<input[^>]+value="\/img\//, resource);
     assert.match(html, /role="switch"/, resource);
     assert.equal(html.includes('Cargar contenido sugerido'), resource === 'services', resource);
+    assert.equal(html.includes('Formatear y verificar slug'), resource === 'blog', resource);
+    if (resource === 'blog') {
+      assert.match(html, /Guardar borrador<\/button>.*aria-label="Redacción".*name="title".*aria-label="Ajustes del artículo"/);
+      assert.match(html, /id="blog-publication">Publicación.*name="slug".*Formatear y verificar slug.*name="categoryId"/);
+      assert.match(html, /id="blog-cover">Portada.*<details[^>]*><summary>SEO y redes sociales/);
+      assert.doesNotMatch(html, /<details[^>]*\bopen(?:=|\s|>)/);
+      assert.match(html, /<details[^>]*>.*Título SEO.*Metadescripción.*Imagen para compartir.*<\/details>/);
+    }
     if (resource === 'projects') {
       assert.match(html, /Galería del proyecto/);
       assert.match(html, /<input[^>]+multiple=""[^>]*>/);
